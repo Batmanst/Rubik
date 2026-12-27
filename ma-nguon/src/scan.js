@@ -1,0 +1,105 @@
+/* Nhận dạng màu: đọc 9 ô của mỗi mặt, rồi phân loại cả 54 ô cùng lúc.
+   Mỗi màu phải có đúng 9 ô nên đỏ/cam hoặc trắng/vàng dưới ánh đèn ấm vẫn tách được. */
+const Scan = (() => {
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  function lab([r, g, b]) {
+    const R = lin(r), G = lin(g), B = lin(b);
+    const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const x = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047), y = f(0.2126 * R + 0.7152 * G + 0.0722 * B), z = f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+  /* Mỗi mặt được chiếu sáng khác nhau khi xoay khối, nên quy sắc màu về cùng một độ sáng và coi nhẹ độ sáng. */
+  const flat = (p) => { const k = 75 / (p[0] + 20); return [p[1] * k, p[2] * k]; };
+  const dist = (p, q) => { const a = flat(p), b = flat(q); return Math.hypot((p[0] - q[0]) * WL, a[0] - b[0], a[1] - b[1]); };
+  const WL = 0.45;
+  const TYPICAL = { U: [205, 208, 210], R: [178, 32, 40], F: [28, 148, 76], D: [214, 200, 40], L: [232, 104, 36], B: [24, 78, 170] };
+  const TYPICAL_LAB = {}; for (const f of FACES) TYPICAL_LAB[f] = lab(TYPICAL[f]);
+
+  const median = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
+  /* img: ImageData vuông chứa đúng khung 3x3. Trả về 9 màu và độ loang của từng ô. */
+  function sample(img) {
+    const n = img.width, c = n / 3, out = [];
+    for (let k = 0; k < 9; k++) {
+      const x0 = Math.floor(((k % 3) + 0.28) * c), x1 = Math.floor(((k % 3) + 0.72) * c), y0 = Math.floor((Math.floor(k / 3) + 0.28) * c), y1 = Math.floor((Math.floor(k / 3) + 0.72) * c);
+      const r = [], g = [], b = [];
+      for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const i = (y * n + x) * 4; r.push(img.data[i]); g.push(img.data[i + 1]); b.push(img.data[i + 2]); }
+      const rgb = [median(r), median(g), median(b)];
+      let far = 0; for (let i = 0; i < r.length; i++) if (Math.abs(r[i] - rgb[0]) + Math.abs(g[i] - rgb[1]) + Math.abs(b[i] - rgb[2]) > 75) far++;
+      out.push({ rgb, noisy: far / r.length });
+    }
+    return out;
+  }
+  /* Đoán nhanh một ô khi đang ngắm; refs là các tâm đã quét được. */
+  function guess(rgb, refs = {}) {
+    const p = lab(rgb); let best = 'U', bd = Infinity;
+    for (const f of FACES) { const d = dist(p, refs[f] ? lab(refs[f]) : TYPICAL_LAB[f]); if (d < bd) { bd = d; best = f; } }
+    const chroma = Math.hypot(p[1], p[2]);
+    if (!refs.U && chroma < 16 && p[0] > 45) best = 'U';
+    return best;
+  }
+
+  /* Thuật toán Hungary: ghép n hàng với n cột sao cho tổng chi phí nhỏ nhất. */
+  function assign(cost) {
+    const n = cost.length, u = new Float64Array(n + 1), v = new Float64Array(n + 1), p = new Int32Array(n + 1), way = new Int32Array(n + 1);
+    for (let i = 1; i <= n; i++) {
+      p[0] = i; let j0 = 0; const minv = new Float64Array(n + 1).fill(Infinity), used = new Uint8Array(n + 1);
+      do {
+        used[j0] = 1; const i0 = p[j0]; let delta = Infinity, j1 = 0;
+        for (let j = 1; j <= n; j++) if (!used[j]) { const cur = cost[i0 - 1][j - 1] - u[i0] - v[j]; if (cur < minv[j]) { minv[j] = cur; way[j] = j0; } if (minv[j] < delta) { delta = minv[j]; j1 = j; } }
+        for (let j = 0; j <= n; j++) if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minv[j] -= delta;
+        j0 = j1;
+      } while (p[j0]);
+      do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+    }
+    const out = new Array(n); for (let j = 1; j <= n; j++) out[p[j] - 1] = j - 1; return out;
+  }
+
+  /* faces: {U:[9 rgb], ...}. Trả về chuỗi trạng thái và danh sách ô chưa chắc chắn. */
+  function classify(faces) {
+    const pts = []; for (const f of FACES) for (const c of faces[f]) pts.push(lab(c));
+    const free = pts.map((_, i) => i).filter((i) => i % 9 !== 4);
+    let refs = FACES.split('').map((f, i) => { // tâm có in logo thì dựa thêm vào màu tiêu chuẩn
+      const c = pts[i * 9 + 4], t = TYPICAL_LAB[f]; const d = dist(c, t); return d > 45 ? c.map((v, k) => v * 0.35 + t[k] * 0.65) : c;
+    });
+    let lab54 = null;
+    for (let round = 0; round < 6; round++) {
+      const cost = free.map((i) => { const d = refs.map((r) => dist(pts[i], r) ** 2); const row = []; for (let f = 0; f < 6; f++) for (let k = 0; k < 8; k++) row.push(d[f]); return row; });
+      const a = assign(cost), next = pts.map((_, i) => Math.floor(i / 9));
+      free.forEach((i, k) => { next[i] = Math.floor(a[k] / 8); });
+      const same = lab54 && next.every((v, i) => v === lab54[i]); lab54 = next;
+      refs = refs.map((_, f) => { const m = pts.filter((_, i) => lab54[i] === f); return [0, 1, 2].map((k) => median(m.map((p) => p[k]))); });
+      if (same) break;
+    }
+    const unsure = free.filter((i) => { const d = refs.map((r) => dist(pts[i], r)); const own = d[lab54[i]]; const other = Math.min(...d.filter((_, f) => f !== lab54[i])); return own > other * 0.72; });
+    const D = pts.map((p) => refs.map((r) => dist(p, r) ** 2));
+    const state = lab54.map((f) => FACES[f]).join('');
+    const fixed = checkCube(state) && repair(state, lab54, free, D);
+    return fixed ? { state: fixed.state, unsure: [...new Set([...unsure, ...fixed.touched])], repaired: true } : { state, unsure };
+  }
+  /* Khối ghép ra không có thật: thử đổi những cặp ô gần màu nhau nhất cho tới khi hợp lệ. */
+  function repair(state, lab54, free, D) {
+    const swaps = [];
+    for (let x = 0; x < free.length; x++) for (let y = x + 1; y < free.length; y++) {
+      const i = free[x], j = free[y], a = lab54[i], b = lab54[j];
+      if (a === b) continue;
+      const own = D[i][a] + D[j][b], alt = D[i][b] + D[j][a];
+      if (alt < own + 1500) swaps.push({ i, j, cost: alt - own });
+    }
+    swaps.sort((p, q) => p.cost - q.cost); swaps.length = Math.min(swaps.length, 70);
+    const doSwap = (arr, { i, j }) => { const t = arr[i]; arr[i] = arr[j]; arr[j] = t; };
+    let best = null;
+    const test = (list) => {
+      const cost = list.reduce((t, w) => t + w.cost, 0);
+      if (best && cost >= best.cost) return;
+      const arr = state.split(''); list.forEach((w) => doSwap(arr, w));
+      const st = arr.join(''); if (!checkCube(st)) best = { cost, state: st, touched: list.flatMap((w) => [w.i, w.j]) };
+    };
+    for (const w of swaps) test([w]);
+    for (let x = 0; x < swaps.length; x++) for (let y = x + 1; y < swaps.length; y++) {
+      const p = swaps[x], q = swaps[y];
+      if (p.i !== q.i && p.i !== q.j && p.j !== q.i && p.j !== q.j) test([p, q]);
+    }
+    return best;
+  }
+  return { sample, guess, classify, lab, dist };
+})();

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giải Rubik</title>
+<meta name="claude:search" content="Ứng dụng học và giải khối Rubik 3x3 bằng tiếng Việt. Quét sáu mặt bằng camera hoặc ảnh, xem mô hình 3D và ảnh từng bước giải ở chế độ người mới có giải thích hoặc chuyên gia với lời giải ngắn nhất. Có bài học từ cơ bản đến nâng cao, bảng F2L, OLL, PLL và đồng hồ luyện tập. Rubik's cube solver, tutorial and timer.">
+<meta name="theme-color" content="#1550d8">
+<!--HEAD-->
+<style>/*FONT*/
+/*CSS*/</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="#giai" aria-label="Giải Rubik, về trang đầu"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="5" fill="#15171a"/><g><rect x="3" y="3" width="6" height="6" rx="1.4" fill="#ffd500"/><rect x="10" y="3" width="6" height="6" rx="1.4" fill="#fff"/><rect x="17" y="3" width="6" height="6" rx="1.4" fill="#d2122e"/><rect x="3" y="10" width="6" height="6" rx="1.4" fill="#009b48"/><rect x="10" y="10" width="6" height="6" rx="1.4" fill="#ffd500"/><rect x="17" y="10" width="6" height="6" rx="1.4" fill="#fff"/><rect x="3" y="17" width="6" height="6" rx="1.4" fill="#ff6a13"/><rect x="10" y="17" width="6" height="6" rx="1.4" fill="#0051ba"/><rect x="17" y="17" width="6" height="6" rx="1.4" fill="#ffd500"/></g></svg><span>Giải Rubik</span></a>
+  <nav aria-label="Mục chính"><a href="#giai">Giải khối</a><a href="#hoc">Bài học</a><a href="#luyen">Luyện tập</a></nav>
+</header>
+
+<main>
+<!-- ===== Giải khối ===== -->
+<section id="v-home" hidden>
+  <div class="hero">
+    <div>
+      <h1>Giải khối Rubik đang nằm trên tay bạn</h1>
+      <p>Đưa sáu mặt cho camera xem. Ứng dụng dựng lại khối ở dạng 3D rồi chỉ cách giải theo mức của bạn.</p>
+      <div class="mode" role="group" aria-label="Cách hướng dẫn"></div>
+      <div class="row">
+        <button class="btn sun" id="goScan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Quét khối của tôi</button>
+        <button class="btn line" id="goEdit">Tô màu bằng tay</button>
+        <button class="btn line" id="goRandom">Thử một khối ngẫu nhiên</button>
+      </div>
+      <button class="resume" id="resume" hidden></button>
+    </div>
+    <canvas id="heroCv" aria-label="Mô hình khối Rubik đang tự giải"></canvas>
+  </div>
+  <div class="band">
+    <h2>Học từ lần xoay đầu tiên đến CFOP</h2>
+    <div class="path" id="path"></div>
+  </div>
+</section>
+
+<section id="v-scan" class="scan" hidden>
+  <div>
+    <div class="finder" id="finder">
+      <canvas id="finderCv" aria-label="Khung ngắm camera"></canvas>
+      <div class="flash" id="flash"></div>
+      <div class="msg" id="finderMsg" aria-live="polite" hidden></div>
+      <div class="gate" id="gate"><p id="gateMsg">Camera chỉ dùng để đọc màu. Hình ảnh ở lại trên máy của bạn.</p><button class="btn sun" id="camOn">Bật camera</button><button class="btn line" id="photoGate">Dùng ảnh chụp</button></div>
+    </div>
+    <div id="photoTools" hidden><label class="t" for="zoom">Kéo ảnh và chỉnh cỡ cho 9 ô nằm trong khung</label><input type="range" id="zoom" min="0.6" max="6" step="0.02" value="1"></div>
+  </div>
+  <div>
+    <div class="hold"><canvas id="holdCv" aria-hidden="true"></canvas><div><h2 id="holdT"></h2><p id="holdP"></p></div></div>
+    <div class="shots" id="shots"></div>
+    <div class="row">
+      <button class="btn blue" id="shoot">Chụp mặt này</button>
+      <button class="btn" id="photo">Chọn ảnh</button>
+      <button class="btn" id="flip" hidden>Đổi camera</button>
+      <button class="btn" id="toEdit">Tự tô màu</button>
+    </div>
+    <div class="row" style="margin-top:8px"><label class="check"><input type="checkbox" id="auto" checked>Tự chụp khi giữ yên</label><label class="check"><input type="checkbox" id="mirror">Lật gương</label></div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <p class="mute small" style="margin-top:8px">Trong lúc quét chỉ xoay cả khối, không vặn lớp nào. Để đủ sáng, tránh đèn chói lên mặt khối. Các chấm tròn là màu máy đang thấy.</p>
+  </div>
+</section>
+
+<section id="v-edit" class="scan" hidden>
+  <div>
+    <h2>Kiểm tra màu</h2>
+    <p class="mute" style="margin:6px 0 16px">Chọn một màu rồi bấm vào ô cần sửa. Ô tâm cố định.</p>
+    <div class="net" id="net"></div>
+    <div class="pal" id="pal"></div>
+    <div class="say" id="say" role="status"></div>
+    <div class="mode" role="group" aria-label="Cách hướng dẫn"></div>
+    <div class="row"><button class="btn sun" id="solve">Giải khối này</button><button class="btn" id="rescan">Quét lại</button><button class="btn" id="undo">Hoàn tác</button><button class="btn" id="clear">Xóa hết màu</button></div>
+    <label class="t" for="scr">Hoặc nhập công thức xáo</label>
+    <div class="field"><input id="scr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="R U2 F' L D B2"><button class="btn" id="scrGo">Áp dụng</button></div>
+  </div>
+  <div class="prev"><canvas id="editCv" aria-label="Xem trước khối 3D, kéo để xoay"></canvas></div>
+</section>
+
+<section id="v-solve" class="duo" hidden>
+  <div class="stage" id="solveStage"></div>
+  <div class="main">
+    <div class="mode" role="group" aria-label="Cách hướng dẫn"></div>
+    <p id="done0" hidden>Khối đã ở trạng thái hoàn thành.</p>
+
+    <div id="plan" hidden>
+      <h2>Đánh giá sáu mặt</h2>
+      <p id="planP" class="sum" aria-live="polite"></p>
+      <div class="faces" id="faces"></div>
+      <h2 id="routeT">Hướng giải</h2>
+      <ol class="route" id="route"></ol>
+      <button class="btn sun big" id="start">Bắt đầu giải</button>
+    </div>
+
+    <div id="guide" hidden>
+      <div class="rail" id="rail"></div>
+      <div class="gh"><b id="gStage"></b><span id="gCount"></span></div>
+      <h2 id="gTitle"></h2>
+      <dl class="talk">
+        <div id="gSeeB"><dt>Quan sát</dt><dd><span id="gSee"></span><small id="gKey"><span><i style="background:#ff3dbb"></i>Viên cần theo dõi</span><span><i style="background:#fff"></i>Chỗ nó phải về</span></small></dd></div>
+        <div id="gWhyB"><dt>Hướng giải</dt><dd id="gWhy"></dd></div>
+        <div><dt>Thực hiện</dt><dd id="gDo"></dd></div>
+        <div id="gCheckB" class="ok" hidden><dt>Kiểm tra</dt><dd id="gCheck"></dd></div>
+      </dl>
+      <div class="row"><button class="btn sun big" id="gNext"></button><button class="btn" id="gPrev">Việc trước</button><button class="btn" id="replan">Xem lại đánh giá</button></div>
+    </div>
+
+    <div id="pro" hidden>
+      <h2 id="proN"></h2>
+      <p class="mute" id="proS" aria-live="polite"></p>
+      <div class="algbig" id="proA"></div>
+      <p class="mute small">Cầm mặt trắng ở trên, mặt xanh lá ở phía trước.</p>
+      <div class="row" style="margin-top:14px"><button class="btn" id="copy">Chép lời giải</button></div>
+      <details id="cfopBox"><summary>Lời giải theo CFOP</summary><div id="cfopA" class="cfop"></div></details>
+    </div>
+
+    <div id="pics" hidden>
+      <details id="allPics"><summary>Ảnh của mọi bước</summary><div id="steps"></div></details>
+      <div class="row"><button class="btn" id="sheet">Tải một ảnh gồm mọi bước</button><button class="btn" id="zip">Tải từng ảnh (ZIP)</button></div>
+    </div>
+    <div class="row foot"><button class="btn" id="fix">Sửa màu</button><button class="btn" id="again">Quét khối khác</button></div>
+  </div>
+</section>
+
+<!-- ===== Bài học ===== -->
+<section id="v-hoc" class="duo" hidden>
+  <div class="stage" id="lesStage"></div>
+  <div class="main"><div class="pick"><label for="lesPick" class="small mute">Bài</label><select id="lesPick"></select></div><div class="les" id="les"></div></div>
+</section>
+
+<!-- ===== Luyện tập ===== -->
+<section id="v-luyen" hidden>
+  <div class="time">
+    <div>
+      <div class="scr" id="scramble"></div>
+      <button class="clock" id="clock"><span id="clockT">0.00</span><small id="clockS">Giữ phím cách hoặc giữ ngón tay ở đây, thả ra để bắt đầu</small></button>
+      <div class="row"><button class="btn line" id="newScr">Công thức xáo khác</button><button class="btn line" id="solveScr">Xem lời giải khối này</button></div>
+    </div>
+    <canvas id="scrCv" aria-label="Khối sau khi xáo"></canvas>
+  </div>
+  <div class="band two">
+    <div><h2>Kết quả</h2><dl class="stats" id="stats" style="margin-top:18px"></dl><div class="log" id="log"></div></div>
+    <div><h2>Nhận dạng công thức</h2>
+      <p class="mute" style="margin-top:6px">Nhìn khối, tự làm trên khối thật rồi mở đáp án. Trường hợp chưa thuộc sẽ được hỏi nhiều hơn.</p>
+      <div class="filter" style="margin-top:14px"><label for="set">Bộ công thức</label><select id="set"><option value="OLL2">OLL hai bước</option><option value="PLL2">PLL hai bước</option><option value="F2L">41 F2L</option><option value="OLL">57 OLL</option><option value="PLL">21 PLL</option></select></div>
+      <div class="drill"><div class="pic"><canvas id="drillCv"></canvas></div><div id="drill"></div></div>
+    </div>
+  </div>
+</section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script id="lib">
+/*LIB*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>
