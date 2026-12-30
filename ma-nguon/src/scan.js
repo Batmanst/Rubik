@@ -16,18 +16,39 @@ const Scan = (() => {
   const TYPICAL_LAB = {}; for (const f of FACES) TYPICAL_LAB[f] = lab(TYPICAL[f]);
 
   const median = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
-  /* img: ImageData vuông chứa đúng khung 3x3. Trả về 9 màu và độ loang của từng ô. */
+  /* img: ImageData vuông chứa đúng khung 3x3. Trả về 9 màu và độ loang của từng ô.
+     Ô tâm hay có logo in ở giữa nên được đọc riêng: lấy màu nền quanh logo, kèm tỉ lệ điểm nhạt màu (pale). */
   function sample(img) {
     const n = img.width, c = n / 3, out = [];
     for (let k = 0; k < 9; k++) {
       const x0 = Math.floor(((k % 3) + 0.28) * c), x1 = Math.floor(((k % 3) + 0.72) * c), y0 = Math.floor((Math.floor(k / 3) + 0.28) * c), y1 = Math.floor((Math.floor(k / 3) + 0.72) * c);
       const r = [], g = [], b = [];
       for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const i = (y * n + x) * 4; r.push(img.data[i]); g.push(img.data[i + 1]); b.push(img.data[i + 2]); }
-      const rgb = [median(r), median(g), median(b)];
+      const ground = k === 4 && centre(img, c), rgb = ground ? ground.rgb : [median(r.slice()), median(g.slice()), median(b.slice())];
       let far = 0; for (let i = 0; i < r.length; i++) if (Math.abs(r[i] - rgb[0]) + Math.abs(g[i] - rgb[1]) + Math.abs(b[i] - rgb[2]) > 75) far++;
-      out.push({ rgb, noisy: far / r.length });
+      out.push({ rgb, noisy: far / r.length, ...(ground && { pale: ground.pale }) });
     }
     return out;
+  }
+  /* Màu nền của ô tâm: lấy điểm trên cả ô, bỏ khe nhựa đen, rồi chọn cụm màu đông nhất.
+     Vòng ngoài được tính nặng hơn vì logo nằm ở giữa. */
+  function centre(img, c) {
+    const n = img.width, px = [];
+    for (let y = Math.floor(1.14 * c); y < 1.86 * c; y += 4) for (let x = Math.floor(1.14 * c); x < 1.86 * c; x += 4) {
+      const i = (y * n + x) * 4, rgb = [img.data[i], img.data[i + 1], img.data[i + 2]], p = lab(rgb), out = Math.max(Math.abs(x / c - 1.5), Math.abs(y / c - 1.5));
+      px.push({ rgb, p, f: flat(p), w: out > 0.24 ? 2 : 1 });
+    }
+    const top = px.map((q) => q.p[0]).sort((a, b) => b - a)[Math.floor(px.length * 0.1)], on = px.filter((q) => q.p[0] > top * 0.5);
+    const near = (a, b) => Math.hypot((a.p[0] - b.p[0]) * WL, a.f[0] - b.f[0], a.f[1] - b.f[1]) < 11;
+    let best = null, all = 0;
+    for (const q of on) { all += q.w; let w = 0; for (const o of on) if (near(q, o)) w += o.w; if (!best || w > best.w) best = { q, w }; }
+    const mine = on.filter((o) => near(best.q, o)), light = on.filter((q) => Math.hypot(...q.f) < 24 && q.p[0] > top * 0.8);
+    return { rgb: [0, 1, 2].map((k) => median(mine.map((o) => o.rgb[k]))), pale: light.reduce((t, q) => t + q.w, 0) / all };
+  }
+  /* Hai lần đọc có phải cùng một mặt không: so 8 ô quanh tâm theo cả bốn chiều cầm, không cần nhìn tâm. */
+  function sameFace(a, b) {
+    const A = a.map(lab), B = b.map(lab);
+    return [0, 1, 2, 3].some((n) => { const idx = rotFace9([0, 1, 2, 3, 4, 5, 6, 7, 8], n); const d = idx.map((j, k) => (k === 4 ? 0 : dist(A[k], B[j]))); return Math.max(...d) < 26 && median(d) < 13; });
   }
   /* Đoán nhanh một ô khi đang ngắm; refs là các tâm đã quét được. */
   function guess(rgb, refs = {}) {
@@ -58,9 +79,12 @@ const Scan = (() => {
   function classify(faces) {
     const pts = []; for (const f of FACES) for (const c of faces[f]) pts.push(lab(c));
     const free = pts.map((_, i) => i).filter((i) => i % 9 !== 4);
-    let refs = FACES.split('').map((f, i) => { // tâm có in logo thì dựa thêm vào màu tiêu chuẩn
+    let refs = FACES.split('').map((f, i) => { // tâm lệch hẳn màu tiêu chuẩn thì dựa thêm vào màu tiêu chuẩn
       const c = pts[i * 9 + 4], t = TYPICAL_LAB[f]; const d = dist(c, t); return d > 45 ? c.map((v, k) => v * 0.35 + t[k] * 0.65) : c;
     });
+    // Tâm trắng hay bị logo che, nên chuẩn trắng lấy từ 8 ô nhạt màu nhất của cả khối.
+    const pale = free.map((i) => pts[i]).sort((a, b) => Math.hypot(...flat(a)) - Math.hypot(...flat(b))).slice(0, 8), white = [0, 1, 2].map((k) => median(pale.map((p) => p[k])));
+    if (dist(pts[4], white) > 14) { refs[0] = white; pts[4] = white; }
     let lab54 = null;
     for (let round = 0; round < 6; round++) {
       const cost = free.map((i) => { const d = refs.map((r) => dist(pts[i], r) ** 2); const row = []; for (let f = 0; f < 6; f++) for (let k = 0; k < 8; k++) row.push(d[f]); return row; });
@@ -101,5 +125,5 @@ const Scan = (() => {
     }
     return best;
   }
-  return { sample, guess, classify, lab, dist };
+  return { sample, guess, classify, sameFace, lab, dist };
 })();

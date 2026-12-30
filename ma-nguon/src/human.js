@@ -36,8 +36,8 @@ const Human = (() => {
   /* ---- Gọi tên vị trí theo góc nhìn của người đang cầm khối ---- */
   const LAYER = { U: 'tầng trên', D: 'tầng dưới' };
   const SIDE = { UR: 'bên phải', UF: 'phía trước', UL: 'bên trái', UB: 'phía sau', FR: 'trước bên phải', FL: 'trước bên trái', BL: 'sau bên trái', BR: 'sau bên phải' };
-  const edgePlace = (i) => { const n = EDGE_NAMES[i]; return LAYER[n[0]] ? `${LAYER[n[0]]}, ${SIDE['U' + n[1]]}` : `tầng giữa, ${SIDE[n]}`; };
-  const cornerPlace = (i) => `${i < 4 ? 'tầng trên' : 'tầng dưới'}, ${['trước bên phải', 'trước bên trái', 'sau bên trái', 'sau bên phải', 'trước bên phải', 'trước bên trái', 'sau bên trái', 'sau bên phải'][i]}`;
+  const edgePlace = (i) => { const n = EDGE_NAMES[i]; return LAYER[n[0]] ? `${tr(LAYER[n[0]])}, ${tr(SIDE['U' + n[1]])}` : tt`tầng giữa, ${tr(SIDE[n])}`; };
+  const cornerPlace = (i) => `${i < 4 ? tt`tầng trên` : tt`tầng dưới`}, ${[tt`trước bên phải`, tt`trước bên trái`, tt`sau bên trái`, tt`sau bên phải`, tt`trước bên phải`, tt`trước bên trái`, tt`sau bên trái`, tt`sau bên phải`][i]}`;
   const LOOK = { U: 'ngửa lên trên', D: 'úp xuống đáy', F: 'nhìn về phía bạn', B: 'quay ra phía sau', R: 'nhìn sang phải', L: 'nhìn sang trái' };
   const lookOf = (s, facs, colour) => LOOK[FACES[Math.floor(facs.find((k) => s[k] === colour) / 9)]];
 
@@ -132,13 +132,13 @@ const Human = (() => {
 
   function layer(state, N, start = 'U') {
     let r = new Run(state);
-    r.stage('hold', 'Cầm khối', 'Cách này xây khối từ dưới lên, nên mặt bắt đầu nằm ở đáy.', '');
+    r.stage('hold', tt`Cầm khối`, tt`Cách này xây khối từ dưới lên, nên mặt bắt đầu nằm ở đáy.`, '');
     r.go('', TO_BOTTOM[start]);
     const D = N[r.col('D')], U = N[r.col('U')], F0 = N[r.col('F')], dc = r.col('D'), uc = r.col('U');
-    if (r.now.tasks.length) Object.assign(r.now.tasks[0], { title: `Đặt mặt ${D} xuống đáy`, see: `Mặt ${D} là mặt bắt đầu.`, why: `Mặt ${D} nằm dưới, mặt ${U} lên trên, mặt ${F0} hướng về bạn. Khi mặt ${D} ở đáy, bạn nhìn thấy mọi viên còn phải giải.` });
+    if (r.now.tasks.length) Object.assign(r.now.tasks[0], { title: tt`Đặt mặt ${D} xuống đáy`, see: tt`Mặt ${D} là mặt bắt đầu.`, why: tt`Mặt ${D} nằm dưới, mặt ${U} lên trên, mặt ${F0} hướng về bạn. Khi mặt ${D} ở đáy, bạn nhìn thấy mọi viên còn phải giải.` });
 
     /* --- Chữ thập đáy --- */
-    r.stage('cross', `Chữ thập ${D}`, `Đưa bốn cạnh có màu ${D} về quanh tâm ${D}, màu còn lại khớp với tâm bên hông.`, `Mặt đáy có hình chữ thập ${D}, và mỗi cạnh khớp màu với tâm bên hông.`);
+    r.stage('cross', tt`Chữ thập ${D}`, tt`Đưa bốn cạnh có màu ${D} về quanh tâm ${D}, màu còn lại khớp với tâm bên hông.`, tt`Mặt đáy có hình chữ thập ${D}, và mỗi cạnh khớp màu với tâm bên hông.`);
     const crossFrom = (q, firstPick) => {
       for (let pick = firstPick; ; pick = null) {
         const c = cub(q.s), ok = CROSS.filter((e) => edgeAt(c, e) === e * 2);
@@ -150,19 +150,19 @@ const Human = (() => {
         }
         if (!best) return null;
         const side = EDGE_NAMES[best.e][1], sc = q.col(side), at = c.ep.indexOf(best.e), place = edgePlace(at), look = lookOf(q.s, EDGE_FAC[at], dc), name = `${D} – ${N[sc]}`;
-        const why = at === best.e ? `Cạnh đã ở đúng chỗ nhưng ngược màu. Phải đưa nó ra khỏi đáy rồi cho vào lại đúng chiều.`
-          : at >= 8 ? `Cạnh ở tầng giữa chỉ cách đáy một lần xoay mặt bên. Nếu cần, chỉnh đáy trước để nó rơi đúng bên cạnh tâm ${N[sc]}.`
-          : at >= 4 ? `Cạnh ở đáy nhưng sai chỗ. Đưa nó ra ngoài rồi thả xuống cạnh tâm ${N[sc]}.`
-          : look === LOOK.U ? `Ô ${D} ngửa lên là dạng dễ: khi cạnh ở ngay phía trên tâm ${N[sc]}, quay mặt đó nửa vòng là nó xuống đáy đúng chiều.`
-          : `Ô ${D} đang quay ra hông. Hạ thẳng xuống thì cạnh sẽ ngược màu, nên phải cho nó đi vòng qua tầng giữa.`;
-        q.task(`Cạnh ${name}`, `Tìm cạnh ${name}: nó đang ở ${place}, ô ${D} ${look}.`, why, dc + sc, true);
-        q.go(ok.length ? 'Đưa cạnh về đáy và giữ nguyên các cạnh đã xong.' : 'Đưa cạnh về đáy.', best.mv);
+        const why = at === best.e ? tt`Cạnh đã ở đúng chỗ nhưng ngược màu. Phải đưa nó ra khỏi đáy rồi cho vào lại đúng chiều.`
+          : at >= 8 ? tt`Cạnh ở tầng giữa chỉ cách đáy một lần xoay mặt bên. Nếu cần, chỉnh đáy trước để nó rơi đúng bên cạnh tâm ${N[sc]}.`
+          : at >= 4 ? tt`Cạnh ở đáy nhưng sai chỗ. Đưa nó ra ngoài rồi thả xuống cạnh tâm ${N[sc]}.`
+          : look === LOOK.U ? tt`Ô ${D} ngửa lên là dạng dễ: khi cạnh ở ngay phía trên tâm ${N[sc]}, quay mặt đó nửa vòng là nó xuống đáy đúng chiều.`
+          : tt`Ô ${D} đang quay ra hông. Hạ thẳng xuống thì cạnh sẽ ngược màu, nên phải cho nó đi vòng qua tầng giữa.`;
+        q.task(tt`Cạnh ${name}`, tt`Tìm cạnh ${name}: nó đang ở ${place}, ô ${D} ${tr(look)}.`, why, dc + sc, true);
+        q.go(ok.length ? tt`Đưa cạnh về đáy và giữ nguyên các cạnh đã xong.` : tt`Đưa cạnh về đáy.`, best.mv);
       }
     };
     r = cheapest([null, ...CROSS].map((e) => crossFrom(r.clone(), e)).filter(Boolean));
 
     /* --- Góc đáy --- */
-    r.stage('corners', `Góc ${D}`, `Đưa từng góc có màu ${D} lên ngay phía trên chỗ của nó rồi thả xuống. Xong chặng này là xong tầng một.`, `Cả mặt đáy màu ${D}, và hàng dưới của bốn mặt bên đều một màu.`);
+    r.stage('corners', tt`Các góc ${D}`, tt`Đưa từng góc có màu ${D} lên ngay phía trên chỗ của nó rồi thả xuống. Xong chặng này là xong tầng một.`, tt`Cả mặt đáy màu ${D}, và hàng dưới của bốn mặt bên đều một màu.`);
     const cornersFrom = (q) => {
       const c = cub(q.s), todo = [4, 5, 6, 7].filter((k) => cornerAt(c, k) !== k * 3);
       if (!todo.length) return q;
@@ -171,17 +171,17 @@ const Human = (() => {
         const n = q.clone(), slot = TURN[k - 4];
         if (up.length) {
           const cols = CORNER_NAMES[k].split('').map((f) => q.col(f)), name = cols.map((x) => N[x]).join(' – '), at = c.cp.indexOf(k), look = lookOf(q.s, CORNER_FAC[at], dc);
-          n.task(`Góc ${name}`, `Tìm góc ${name}: nó đang ở ${cornerPlace(at)}, ô ${D} ${look}. Chỗ của nó ở ${cornerPlace(k)}.`, '', cols.join(''), true);
-          n.go('Xoay cả khối để chỗ trống của góc này nằm ở phía trước, bên phải.', Y_OF[slot]);
-          n.go('Xoay tầng trên để góc đứng ngay phía trên chỗ của nó.', U_OF[TURN[cub(n.s).cp.indexOf(4)]]);
+          n.task(tt`Góc ${name}`, tt`Tìm góc ${name}: nó đang ở ${cornerPlace(at)}, ô ${D} ${tr(look)}. Chỗ của nó ở ${cornerPlace(k)}.`, '', cols.join(''), true);
+          n.go(tt`Xoay cả khối để chỗ trống của góc này nằm ở phía trước, bên phải.`, Y_OF[slot]);
+          n.go(tt`Xoay tầng trên để góc đứng ngay phía trên chỗ của nó.`, U_OF[TURN[cub(n.s).cp.indexOf(4)]]);
           const o = cub(n.s).co[0], t = n.now.tasks[n.now.tasks.length - 1];
-          if (o === 1) { t.why = `Khi góc đứng phía trên chỗ của nó, ô ${D} nhìn sang phải. Kéo mặt phải lên để mở khe, đưa góc vào rồi hạ xuống.`; n.go(`Ô ${D} nhìn sang phải: thả góc xuống từ mặt phải.`, "R U R'"); }
-          else if (o === 2) { t.why = `Khi góc đứng phía trên chỗ của nó, ô ${D} nhìn về phía bạn. Dùng mặt trước để mở khe, đưa góc vào rồi đóng lại.`; n.go(`Ô ${D} nhìn về bạn: thả góc xuống từ mặt trước.`, "F' U' F"); }
-          else { t.why = `Khi góc đứng phía trên chỗ của nó, ô ${D} ngửa lên nên chưa thả xuống được. Ba bước đầu lật ô ${D} ra hông, bốn bước sau thả góc xuống.`; n.go(`Ô ${D} ngửa lên: lật góc ra hông rồi thả xuống.`, "R U2 R' U' R U R'"); }
+          if (o === 1) { t.why = tt`Khi góc đứng phía trên chỗ của nó, ô ${D} nhìn sang phải. Kéo mặt phải lên để mở khe, đưa góc vào rồi hạ xuống.`; n.go(tt`Ô ${D} nhìn sang phải: thả góc xuống từ mặt phải.`, "R U R'"); }
+          else if (o === 2) { t.why = tt`Khi góc đứng phía trên chỗ của nó, ô ${D} nhìn về phía bạn. Dùng mặt trước để mở khe, đưa góc vào rồi đóng lại.`; n.go(tt`Ô ${D} nhìn về bạn: thả góc xuống từ mặt trước.`, "F' U' F"); }
+          else { t.why = tt`Khi góc đứng phía trên chỗ của nó, ô ${D} ngửa lên nên chưa thả xuống được. Ba bước đầu lật ô ${D} ra hông, bốn bước sau thả góc xuống.`; n.go(tt`Ô ${D} ngửa lên: lật góc ra hông rồi thả xuống.`, "R U2 R' U' R U R'"); }
         } else {
           const cols = CORNER_NAMES[c.cp[k]].split('').map((f) => q.col(f));
-          n.task('Lấy một góc đang kẹt ra', `Tầng trên không còn góc ${D} nào. Có góc nằm ở ${cornerPlace(k)} nhưng sai chỗ hoặc sai chiều.`, 'Đẩy nó lên tầng trên trước, việc sau sẽ đặt lại cho đúng.', cols.join(''));
-          n.go('Xoay cả khối để góc đó nằm ở phía trước, bên phải.', Y_OF[slot]); n.go('Đẩy góc lên tầng trên.', "R U R'");
+          n.task(tt`Lấy một góc đang kẹt ra`, tt`Tầng trên không còn góc ${D} nào. Có góc nằm ở ${cornerPlace(k)} nhưng sai chỗ hoặc sai chiều.`, tt`Đẩy nó lên tầng trên trước, việc sau sẽ đặt lại cho đúng.`, cols.join(''));
+          n.go(tt`Xoay cả khối để góc đó nằm ở phía trước, bên phải.`, Y_OF[slot]); n.go(tt`Đẩy góc lên tầng trên.`, "R U R'");
         }
         return cornersFrom(n);
       }));
@@ -189,86 +189,86 @@ const Human = (() => {
     r = cornersFrom(r);
 
     /* --- Tầng giữa --- */
-    r.stage('middle', 'Tầng giữa', `Tìm cạnh không có màu ${U} ở tầng trên, khớp màu với tâm rồi đẩy sang phải hoặc sang trái.`, 'Hai tầng dưới đã hoàn chỉnh.');
+    r.stage('middle', tt`Tầng giữa`, tt`Tìm cạnh không có màu ${U} ở tầng trên, khớp màu với tâm rồi đẩy sang phải hoặc sang trái.`, tt`Hai tầng dưới đã hoàn chỉnh.`);
     const middleFrom = (q) => {
       const c = cub(q.s), todo = [8, 9, 10, 11].filter((e) => edgeAt(c, e) !== e * 2);
       if (!todo.length) return q;
       const ups = [0, 1, 2, 3].filter((p) => c.ep[p] >= 8);
       if (!ups.length) return cheapest(todo.map((e) => {
         const n = q.clone(), cols = EDGE_NAMES[c.ep[e]].split('').map((f) => q.col(f));
-        n.task('Lấy một cạnh đang kẹt ra', `Cạnh ở ${edgePlace(e)} đang sai, mà tầng trên không còn cạnh nào dùng được.`, 'Đẩy nó lên tầng trên bằng chính công thức đưa cạnh sang phải.', cols.join(''));
-        n.go('Xoay cả khối để cạnh đó nằm ở phía trước, bên phải.', Y_OF[TURN[e - 8]]); n.go('Đẩy cạnh lên tầng trên.', "U R U' R' U' F' U F"); return middleFrom(n);
+        n.task(tt`Lấy một cạnh đang kẹt ra`, tt`Cạnh ở ${edgePlace(e)} đang sai, mà tầng trên không còn cạnh nào dùng được.`, tt`Đẩy nó lên tầng trên bằng chính công thức đưa cạnh sang phải.`, cols.join(''));
+        n.go(tt`Xoay cả khối để cạnh đó nằm ở phía trước, bên phải.`, Y_OF[TURN[e - 8]]); n.go(tt`Đẩy cạnh lên tầng trên.`, "U R U' R' U' F' U F"); return middleFrom(n);
       }));
       return cheapest(ups.map((p) => {
         const n = q.clone(), e = c.ep[p], cols = EDGE_NAMES[e].split('').map((f) => q.col(f)), side = q.s[EDGE_FAC[p][1]], top = q.s[EDGE_FAC[p][0]];
         const y = [0, 1, 2, 3].find((k) => applyAlg(q.s, Y_OF[k])[FACES.indexOf('F') * 9 + 4] === side);
-        n.task(`Cạnh ${cols.map((x) => N[x]).join(' – ')}`, `Tìm cạnh ${cols.map((x) => N[x]).join(' – ')}: nó đang ở ${edgePlace(p)}, ô bên hông màu ${N[side]}, ô ngửa lên màu ${N[top]}. Cạnh này không có màu ${U} nên thuộc tầng giữa.`, '', cols.join(''), true);
-        n.go(`Xoay cả khối để tâm ${N[side]} hướng về bạn.`, Y_OF[y]);
+        n.task(tt`Cạnh ${cols.map((x) => N[x]).join(' – ')}`, tt`Tìm cạnh ${cols.map((x) => N[x]).join(' – ')}: nó đang ở ${edgePlace(p)}, ô bên hông màu ${N[side]}, ô ngửa lên màu ${N[top]}. Cạnh này không có màu ${U} nên thuộc tầng giữa.`, '', cols.join(''), true);
+        n.go(tt`Xoay cả khối để tâm ${N[side]} hướng về bạn.`, Y_OF[y]);
         const at = cub(n.s).ep.indexOf([8, 9, 10, 11].find((k) => { const g = EDGE_NAMES[k].split('').map((f) => n.col(f)); return g.includes(side) && g.includes(top); }));
-        n.go(`Xoay tầng trên cho ô ${N[side]} nằm ngay trên tâm ${N[side]}.`, U_OF[[1, 0, 3, 2][at]]);
+        n.go(tt`Xoay tầng trên cho ô ${N[side]} nằm ngay trên tâm ${N[side]}.`, U_OF[[1, 0, 3, 2][at]]);
         const right = n.col('R') === top;
-        n.now.tasks[n.now.tasks.length - 1].why = `Tâm ${N[top]} nằm ${right ? 'bên phải' : 'bên trái'}, nên cạnh phải sang ${right ? 'phải' : 'trái'}. Đẩy cạnh ra xa khe, mở khe, rồi đưa góc và cạnh vào cùng lúc.`;
-        n.go(`Đưa cạnh sang ${right ? 'phải' : 'trái'}.`, right ? "U R U' R' U' F' U F" : "U' L' U L U F U' F'");
+        n.now.tasks[n.now.tasks.length - 1].why = tt`Tâm ${N[top]} nằm ${right ? tt`bên phải` : tt`bên trái`}, nên cạnh phải sang ${right ? tt`phải` : tt`trái`}. Đẩy cạnh ra xa khe, mở khe, rồi đưa góc và cạnh vào cùng lúc.`;
+        n.go(tt`Đưa cạnh sang ${right ? tt`phải` : tt`trái`}.`, right ? "U R U' R' U' F' U F" : "U' L' U L U F U' F'");
         return middleFrom(n);
       }));
     };
     r = middleFrom(r);
 
     /* --- Chữ thập trên --- */
-    r.stage('ycross', `Chữ thập ${U}`, `Chỉ nhìn các cạnh ${U} ở mặt trên, bỏ qua góc.`, `Mặt trên có chữ thập ${U}.`);
+    r.stage('ycross', tt`Chữ thập ${U}`, tt`Chỉ nhìn các cạnh ${U} ở mặt trên, bỏ qua góc.`, tt`Mặt trên có chữ thập ${U}.`);
     const tops = (s) => { const n = norm(s); return ['U2', 'U4', 'U6', 'U8'].map((k) => n[fi(k)] === 'U'); };
     for (;;) {
       const e = tops(r.s), k = e.filter(Boolean).length;
       if (k === 4) break;
       const line = (e[0] && e[3]) || (e[1] && e[2]), alg = k === 0 || line ? LINE : ELL;
       const u = k === 0 ? [0, 1, 2, 3].map((v) => v)[0] : [0, 3, 1, 2].find((v) => tops(applyAlg(r.s, `${U_OF[v]} ${alg}`)).every(Boolean));
-      r.task(k === 0 ? 'Một chấm' : line ? 'Vạch thẳng' : 'Chữ L', k === 0 ? `Mặt trên mới có tâm ${U}, chưa có cạnh ${U} nào ngửa lên.` : line ? `Hai cạnh ${U} đối diện nhau, cùng với tâm tạo thành một vạch.` : `Hai cạnh ${U} kề nhau, cùng với tâm tạo thành chữ L.`,
-        k === 0 ? 'Làm công thức một lần để có hai cạnh, sau đó xem lại hình.' : line ? 'Cầm vạch nằm ngang, công thức sẽ lật hai cạnh còn lại.' : 'Cầm chữ L ở phía sau và bên trái, công thức sẽ lật hai cạnh còn lại.');
-      r.go('Xoay tầng trên cho hình nằm đúng hướng.', U_OF[u]);
-      r.go(k === 0 ? 'Từ một chấm thành hai cạnh.' : line ? 'Công thức cho vạch thẳng.' : 'Công thức cho chữ L.', alg);
+      r.task(k === 0 ? tt`Một chấm` : line ? tt`Vạch thẳng` : tt`Chữ L`, k === 0 ? tt`Mặt trên mới có tâm ${U}, chưa có cạnh ${U} nào ngửa lên.` : line ? tt`Hai cạnh ${U} đối diện nhau, cùng với tâm tạo thành một vạch.` : tt`Hai cạnh ${U} kề nhau, cùng với tâm tạo thành chữ L.`,
+        k === 0 ? tt`Làm công thức một lần để có hai cạnh, sau đó xem lại hình.` : line ? tt`Cầm vạch nằm ngang, công thức sẽ lật hai cạnh còn lại.` : tt`Cầm chữ L ở phía sau và bên trái, công thức sẽ lật hai cạnh còn lại.`);
+      r.go(tt`Xoay tầng trên cho hình nằm đúng hướng.`, U_OF[u]);
+      r.go(k === 0 ? tt`Từ một chấm thành hai cạnh.` : line ? tt`Công thức cho vạch thẳng.` : tt`Công thức cho chữ L.`, alg);
     }
 
     /* --- Khớp cạnh trên --- */
-    r.stage('yedges', `Khớp cạnh ${U}`, `Xếp bốn cạnh ${U} cho khớp màu với các tâm bên hông.`, `Bốn cạnh ${U} khớp màu với bốn tâm bên hông.`);
+    r.stage('yedges', tt`Khớp cạnh ${U}`, tt`Xếp bốn cạnh ${U} cho khớp màu với các tâm bên hông.`, tt`Bốn cạnh ${U} khớp màu với bốn tâm bên hông.`);
     const edgesOk = (s) => { const c = cub(s); return [0, 1, 2, 3].every((i) => c.ep[i] === i); };
     for (;;) {
       const hit = [0, 1, 3, 2].find((u) => edgesOk(applyAlg(r.s, U_OF[u])));
-      if (hit !== undefined) { if (hit) { if (!r.now.tasks.length) r.task('Chỉnh tầng trên', 'Bốn cạnh đã đúng thứ tự.', 'Chỉ cần xoay tầng trên cho khớp tâm.'); r.go('Xoay tầng trên cho bốn cạnh khớp tâm.', U_OF[hit]); } break; }
+      if (hit !== undefined) { if (hit) { if (!r.now.tasks.length) r.task(tt`Chỉnh tầng trên`, tt`Bốn cạnh đã đúng thứ tự.`, tt`Chỉ cần xoay tầng trên cho khớp tâm.`); r.go(tt`Xoay tầng trên cho bốn cạnh khớp tâm.`, U_OF[hit]); } break; }
       let plan = null;
       for (let y = 0; y < 4; y++) for (let u = 0; u < 4; u++) for (let v = 0; v < 4; v++)
         if (edgesOk(applyAlg(r.s, `${Y_OF[y]} ${U_OF[u]} ${SUNE} ${U_OF[v]}`))) { const cost = (y ? 0.6 : 0) + (u ? 1 : 0) + (v ? 1 : 0); if (!plan || cost < plan.cost) plan = { y, u, cost }; }
       if (plan) {
-        r.task('Hai cạnh kề nhau đã đúng', 'Khi xoay tầng trên, có hai cạnh kề nhau cùng khớp tâm.', 'Cầm hai cạnh đúng ở phía sau và bên phải. Công thức đổi chỗ hai cạnh còn lại.');
-        r.go('Xoay cả khối để hai cạnh đúng nằm ở phía sau và bên phải.', Y_OF[plan.y]); r.go('Xoay tầng trên cho hai cạnh đó khớp tâm.', U_OF[plan.u]); r.go('Đổi chỗ hai cạnh còn lại.', SUNE);
-      } else { r.task('Hai cạnh đối diện đã đúng', 'Dù xoay tầng trên thế nào cũng chỉ có hai cạnh đối diện khớp tâm.', 'Làm công thức một lần để đưa về dạng hai cạnh kề nhau.'); r.go('Đưa về dạng hai cạnh kề nhau.', SUNE); }
+        r.task(tt`Hai cạnh kề nhau đã đúng`, tt`Khi xoay tầng trên, có hai cạnh kề nhau cùng khớp tâm.`, tt`Cầm hai cạnh đúng ở phía sau và bên phải. Công thức đổi chỗ hai cạnh còn lại.`);
+        r.go(tt`Xoay cả khối để hai cạnh đúng nằm ở phía sau và bên phải.`, Y_OF[plan.y]); r.go(tt`Xoay tầng trên cho hai cạnh đó khớp tâm.`, U_OF[plan.u]); r.go(tt`Đổi chỗ hai cạnh còn lại.`, SUNE);
+      } else { r.task(tt`Hai cạnh đối diện đã đúng`, tt`Dù xoay tầng trên thế nào cũng chỉ có hai cạnh đối diện khớp tâm.`, tt`Làm công thức một lần để đưa về dạng hai cạnh kề nhau.`); r.go(tt`Đưa về dạng hai cạnh kề nhau.`, SUNE); }
     }
 
     /* --- Đưa góc trên về chỗ --- */
-    r.stage('ycorners', `Đưa góc ${U} về chỗ`, 'Mỗi góc phải nằm giữa ba mặt cùng màu với nó, chưa cần xoay đúng chiều.', 'Mỗi góc trên có đủ ba màu của ba mặt quanh nó.');
+    r.stage('ycorners', tt`Đưa góc ${U} về chỗ`, tt`Mỗi góc phải nằm giữa ba mặt cùng màu với nó, chưa cần xoay đúng chiều.`, tt`Mỗi góc trên có đủ ba màu của ba mặt quanh nó.`);
     const cornersHome = (s) => cub(s).cp.slice(0, 4).every((v, i) => v === i);
     const ringOnce = (s) => { let best = null; for (let y = 0; y < 4; y++) for (const a of [RING, RING2]) if (cornersHome(applyAlg(s, `${Y_OF[y]} ${a}`))) { const p = { y, a, cost: y ? 0.6 : 0 }; if (!best || p.cost < best.cost) best = p; } return best; };
     while (!cornersHome(r.s)) {
       const p = ringOnce(r.s);
       if (p) {
         const cols = ['U', 'F', 'R'].map((f) => applyAlg(r.s, Y_OF[p.y])[FACES.indexOf(f) * 9 + 4]);
-        r.task('Một góc đã đúng chỗ', `Góc ${cols.map((x) => N[x]).join(' – ')} đã nằm đúng chỗ, dù có thể chưa đúng chiều.`, `Cầm góc này ở phía trước bên phải. Công thức giữ nó đứng yên và xoay vòng ba góc còn lại${p.a === RING2 ? ' theo chiều ngược' : ''}.`, cols.join(''));
-        r.go('Xoay cả khối để góc đúng nằm ở phía trước, bên phải.', Y_OF[p.y]); r.go(p.a === RING ? 'Xoay vòng ba góc còn lại.' : 'Xoay vòng ba góc còn lại, chiều ngược.', p.a);
+        r.task(tt`Một góc đã đúng chỗ`, tt`Góc ${cols.map((x) => N[x]).join(' – ')} đã nằm đúng chỗ, dù có thể chưa đúng chiều.`, tt`Cầm góc này ở phía trước bên phải. Công thức giữ nó đứng yên và xoay vòng ba góc còn lại${p.a === RING2 ? tt` theo chiều ngược` : ''}.`, cols.join(''));
+        r.go(tt`Xoay cả khối để góc đúng nằm ở phía trước, bên phải.`, Y_OF[p.y]); r.go(p.a === RING ? tt`Xoay vòng ba góc còn lại.` : tt`Xoay vòng ba góc còn lại, chiều ngược.`, p.a);
       } else {
         const a = [RING, RING2].reduce((x, y) => { const c = (z) => { const q = ringOnce(applyAlg(r.s, z)); return q ? q.cost : 9; }; return c(y) < c(x) ? y : x; });
-        r.task('Chưa góc nào đúng chỗ', 'Không góc trên nào có đủ ba màu của ba mặt quanh nó.', 'Làm công thức một lần để có một góc đúng, rồi làm tiếp.'); r.go('Tạo ra một góc đúng chỗ.', a);
+        r.task(tt`Chưa góc nào đúng chỗ`, tt`Không góc trên nào có đủ ba màu của ba mặt quanh nó.`, tt`Làm công thức một lần để có một góc đúng, rồi làm tiếp.`); r.go(tt`Tạo ra một góc đúng chỗ.`, a);
       }
     }
 
     /* --- Xoay góc trên --- */
-    r.stage('ytwist', `Xoay góc ${U}`, 'Xoay từng góc tại chỗ. Tầng dưới sẽ tạm rối rồi tự khớp lại, và không được xoay cả khối giữa chừng.', 'Khối đã hoàn thành.');
+    r.stage('ytwist', tt`Xoay góc ${U}`, tt`Xoay từng góc tại chỗ. Tầng dưới sẽ tạm rối rồi tự khớp lại, và không được xoay cả khối giữa chừng.`, tt`Khối đã hoàn thành.`);
     while (!isSolved(r.s)) {
       const c = cub(r.s), bad = [0, 1, 2, 3].filter((i) => c.co[i]);
-      if (!bad.length) { r.go('Mọi góc đã đúng chiều. Xoay tầng trên cho khớp là xong.', U_OF[[1, 2, 3].find((v) => isSolved(applyAlg(r.s, U_OF[v])))]); break; }
+      if (!bad.length) { r.go(tt`Mọi góc đã đúng chiều. Xoay tầng trên cho khớp là xong.`, U_OF[[1, 2, 3].find((v) => isSolved(applyAlg(r.s, U_OF[v])))]); break; }
       const at = bad.map((i) => TURN[i]).sort((a, b) => [0, 1, 3, 2][a] - [0, 1, 3, 2][b])[0], corner = TURN.indexOf(at), cols = CORNER_FAC[corner].map((k) => r.s[k]);
       const turned = applyAlg(r.s, U_OF[at]), alg = [TWIST, TWIST2].find((a) => norm(applyAlg(turned, a))[fi('U9')] === 'U'), look = lookOf(turned, CORNER_FAC[0], uc);
-      r.task(`Góc ${cols.map((x) => N[x]).join(' – ')}`, `Góc ở ${cornerPlace(corner)} chưa ngửa ô ${U} lên.`, `Khi góc nằm ở phía trước bên phải, ô ${U} ${look}. Làm bốn bước, lặp lại hai lần, ô ${U} sẽ ngửa lên.`, cols.join(''));
-      r.go('Chỉ xoay tầng trên để đưa góc này về phía trước, bên phải.', U_OF[at]);
-      r.go(`Ô ${U} ${look}: ${alg === TWIST ? "R' D' R D" : "D' R' D R"}, làm hai lần.`, alg);
+      r.task(tt`Góc ${cols.map((x) => N[x]).join(' – ')}`, tt`Góc ở ${cornerPlace(corner)} chưa ngửa ô ${U} lên.`, tt`Khi góc nằm ở phía trước bên phải, ô ${U} ${tr(look)}. Làm bốn bước, lặp lại hai lần, ô ${U} sẽ ngửa lên.`, cols.join(''));
+      r.go(tt`Chỉ xoay tầng trên để đưa góc này về phía trước, bên phải.`, U_OF[at]);
+      r.go(tt`Ô ${U} ${tr(look)}: ${alg === TWIST ? "R' D' R D" : "D' R' D R"}, làm hai lần.`, alg);
     }
     return r.done();
   }
@@ -291,13 +291,13 @@ const Human = (() => {
   /* ================= Cách nâng cao: CFOP ================= */
   function cfop(state, N) {
     const r = new Run(state);
-    r.stage('hold', 'Cầm khối', 'Người chơi nhanh làm chữ thập ở đáy để nhìn thấy các viên còn lại.');
-    r.go('Lật khối để mặt trắng xuống dưới, mặt vàng lên trên. Mặt xanh lá vẫn hướng về bạn.', 'z2');
-    r.stage('cross', 'Cross', 'Giải cả bốn cạnh trắng trong một lượt. Đây là lời giải ngắn nhất có thể cho chữ thập.');
+    r.stage('hold', tt`Cầm khối`, tt`Người chơi nhanh làm chữ thập ở đáy để nhìn thấy các viên còn lại.`);
+    r.go(tt`Lật khối để mặt trắng xuống dưới, mặt vàng lên trên. Mặt xanh lá vẫn hướng về bạn.`, 'z2');
+    r.stage('cross', 'Cross', tt`Giải cả bốn cạnh trắng trong một lượt. Đây là lời giải ngắn nhất có thể cho chữ thập.`);
     const c0 = cub(r.s);
-    r.go('Bốn cạnh trắng về chỗ cùng lúc.', edgeSearch(CROSS.map((e) => edgeAt(c0, e)), CROSS.map((e) => e * 2)));
+    r.go(tt`Bốn cạnh trắng về chỗ cùng lúc.`, edgeSearch(CROSS.map((e) => edgeAt(c0, e)), CROSS.map((e) => e * 2)));
 
-    r.stage('f2l', 'F2L', 'Ghép góc trắng với cạnh cùng màu thành một cặp, rồi đưa cả cặp vào khe.');
+    r.stage('f2l', 'F2L', tt`Ghép góc trắng với cạnh cùng màu thành một cặp, rồi đưa cả cặp vào khe.`);
     for (let k = 1; k <= 4; k++) {
       let best = null;
       for (let y = 0; y < 4; y++) {
@@ -309,20 +309,20 @@ const Human = (() => {
         if (!best || cost < best.cost) best = { y, cost, moves: p.moves };
       }
       if (!best) break;
-      r.go('Xoay cả khối để khe cần giải nằm ở phía trước, bên phải.', Y_OF[best.y]);
-      r.go(`Cặp ${N[r.col('F')]} – ${N[r.col('R')]}: ghép góc với cạnh rồi đưa vào khe.`, best.moves);
+      r.go(tt`Xoay cả khối để khe cần giải nằm ở phía trước, bên phải.`, Y_OF[best.y]);
+      r.go(tt`Cặp ${N[r.col('F')]} – ${N[r.col('R')]}: ghép góc với cạnh rồi đưa vào khe.`, best.moves);
     }
 
-    r.stage('oll', 'OLL', 'Một công thức duy nhất làm cả mặt trên thành màu vàng.');
+    r.stage('oll', 'OLL', tt`Một công thức duy nhất làm cả mặt trên thành màu vàng.`);
     if (!upDone(r.s)) {
       let best = null;
       for (let u = 0; u < 4; u++) for (const o of OLL) {
         if (upDone(applyAlg(r.s, `${U_OF[u]} ${o.alg}`))) { const len = parseAlg(o.alg).length + (u ? 1 : 0); if (!best || len < best.len) best = { u, o, len }; }
       }
-      r.go(`Xoay tầng trên cho đúng hướng của ${best.o.id}.`, U_OF[best.u]);
-      r.go(`${best.o.id} (${best.o.group.toLowerCase()}).`, best.o.alg, { ref: best.o.id });
+      r.go(tt`Xoay tầng trên cho đúng hướng của ${best.o.id}.`, U_OF[best.u]);
+      r.go(`${best.o.id} (${tr(best.o.group).toLowerCase()}).`, best.o.alg, { ref: best.o.id });
     }
-    r.stage('pll', 'PLL', 'Công thức cuối hoán vị các viên tầng trên về đúng chỗ.');
+    r.stage('pll', 'PLL', tt`Công thức cuối hoán vị các viên tầng trên về đúng chỗ.`);
     if (!isSolved(r.s)) {
       let best = null;
       for (let v = 0; v < 4; v++) if (isSolved(applyAlg(r.s, U_OF[v]))) best = { u: v, len: 1 };
@@ -330,8 +330,8 @@ const Human = (() => {
         const t = applyAlg(r.s, `${U_OF[u]} ${p.alg}`);
         for (let v = 0; v < 4; v++) if (isSolved(applyAlg(t, U_OF[v]))) { const len = parseAlg(p.alg).length + (u ? 1 : 0) + (v ? 1 : 0); if (!best || len < best.len) best = { u, p, v, len }; }
       }
-      r.go(best.p ? `Xoay tầng trên cho đúng hướng của ${best.p.id}.` : 'Các viên đã đúng thứ tự, chỉ cần xoay tầng trên cho khớp.', U_OF[best.u]);
-      if (best.p) { r.go(`${best.p.id} (${best.p.group.toLowerCase()}).`, best.p.alg, { ref: best.p.id }); r.go('Xoay tầng trên cho khớp.', U_OF[best.v]); }
+      r.go(best.p ? tt`Xoay tầng trên cho đúng hướng của ${best.p.id}.` : tt`Các viên đã đúng thứ tự, chỉ cần xoay tầng trên cho khớp.`, U_OF[best.u]);
+      if (best.p) { r.go(`${best.p.id} (${tr(best.p.group).toLowerCase()}).`, best.p.alg, { ref: best.p.id }); r.go(tt`Xoay tầng trên cho khớp.`, U_OF[best.v]); }
     }
     return r.done().filter((s) => s.groups.length);
   }

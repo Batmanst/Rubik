@@ -22,16 +22,31 @@ const FRAME = ROUND.map(([x, y]) => [x * 1.19, y * 1.19]);
 const SQUARE = [[0.5, 0.5], [-0.5, 0.5], [-0.5, -0.5], [0.5, -0.5]];
 const FAC_BY_CUBIE = (() => { const m = {}; FACELETS.forEach((f, i) => { (m[f.pos.join()] ||= []).push(i); }); return m; })();
 
-/* opts: yaw, pitch (độ), turn {move, t 0..1}, arrow (tên bước), ghost (hiện mặt khuất), mark (hàm i -> màu khung đánh dấu), dim (hàm i -> true nếu làm mờ), zoom, shadow */
-function drawCube(ctx, w, h, state, opts = {}) {
+/* Phép chiếu chung cho việc vẽ và việc dò ô dưới ngón tay. */
+function viewer(w, h, opts) {
   const yaw = ((opts.yaw ?? VIEW.yaw) * Math.PI) / 180, pitch = ((opts.pitch ?? VIEW.pitch) * Math.PI) / 180;
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
   const DIST = 11, S = Math.min(w, h) * 0.178 * (opts.zoom ?? 1) * DIST;
   const ox = w / 2, oy = h * (opts.shadow === false ? 0.5 : 0.475);
   const toView = (p) => { const x = p[0] * cy + p[2] * sy, z = -p[0] * sy + p[2] * cy; return [x, p[1] * cp - z * sp, p[1] * sp + z * cp]; };
   const proj = (p) => { const v = toView(p), k = S / (DIST - v[2]); return [ox + v[0] * k, oy - v[1] * k]; };
-  // vị trí camera trong toạ độ khối
-  const cam = [-sy * cp * DIST, sp * DIST, cy * cp * DIST];
+  return { sp, DIST, S, toView, proj, cam: [-sy * cp * DIST, sp * DIST, cy * cp * DIST] }; // cam: vị trí camera trong toạ độ khối
+}
+/* Ô nằm dưới điểm (x, y) của khung vẽ, kể cả các mặt khuất đang hiện lơ lửng; -1 nếu không trúng ô nào. */
+function hitCube(w, h, opts, x, y) {
+  const { proj, cam } = viewer(w, h, opts);
+  const inside = (f, lift) => {
+    const k = f.n.findIndex((v) => v), a = (k + 1) % 3, b = (k + 2) % 3, q = SQUARE.map(([u, v]) => { const p = f.pos.slice(); p[k] += f.n[k] * (0.5 + lift); p[a] += u; p[b] += v; return proj(p); });
+    let sign = 0; for (let i = 0; i < 4; i++) { const [p, r] = [q[i], q[(i + 1) % 4]], c = Math.sign((r[0] - p[0]) * (y - p[1]) - (r[1] - p[1]) * (x - p[0])); if (sign && c !== sign) return false; sign = c; } return true;
+  };
+  const faces = (f) => f.n[0] * cam[0] + f.n[1] * cam[1] + f.n[2] * cam[2];
+  const front = FACELETS.findIndex((f) => faces(f) > 1.5 && inside(f, 0)); if (front >= 0 || !opts.ghost) return front;
+  return FACELETS.findIndex((f) => faces(f) <= 1.5 && inside(f, 1.7));
+}
+
+/* opts: yaw, pitch (độ), turn {move, t 0..1}, arrow (tên bước), ghost (hiện mặt khuất), mark (hàm i -> màu khung đánh dấu), dim (hàm i -> true nếu làm mờ), zoom, shadow */
+function drawCube(ctx, w, h, state, opts = {}) {
+  const { sp, DIST, S, toView, proj, cam } = viewer(w, h, opts);
   const light = (() => { const l = [-0.35, 0.85, 0.55], n = Math.hypot(...l); return l.map((v) => v / n); })();
   const lit = (n) => { const v = toView(n); return 0.84 + 0.2 * Math.max(-0.4, v[0] * light[0] + v[1] * light[1] + v[2] * light[2]); };
   const poly = (pts, fill, stroke, lw) => {

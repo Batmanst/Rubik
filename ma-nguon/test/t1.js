@@ -1,5 +1,5 @@
 // node test/t1.js <số khối> <ms mỗi khối>
-const L=require('./load')(['cube.js','twophase.js'],['applyAlg','applyMove','SOLVED','TwoPhase','randomState','checkCube','isSolved','toCubie','fromCubie','invAlg','fixFaceTurns','randomScramble','rotFace9']);
+const L=require('./load')(['i18n.js','en.js','cube.js','twophase.js'],['applyAlg','applyMove','SOLVED','TwoPhase','randomState','checkCube','isSolved','toCubie','fromCubie','invAlg','fixFaceTurns','randomScramble','rotFace9']);
 const {SOLVED,applyAlg}=L;
 const eq=(a,b,m)=>{if(a!==b){console.log('FAIL',m);process.exitCode=1}else console.log('ok',m)};
 eq(applyAlg(SOLVED,"R U R' U' ".repeat(6)),SOLVED,'sexy x6');

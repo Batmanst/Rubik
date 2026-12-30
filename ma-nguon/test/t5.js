@@ -1,5 +1,5 @@
 // mọi demo phải đúng với điều bài học nói
-const L=require('./load')(['cube.js','twophase.js','algs.js','human.js','lessons.js'],['LESSONS','FOCUS','BASE','applyAlg','invAlg','Human','toCubie','SOLVED','describeMove','fi','parseAlg','FACELETS','OLL','PLL']);
+const L=require('./load')(['i18n.js','en.js','cube.js','twophase.js','algs.js','human.js','lessons.js'],['LESSONS','FOCUS','BASE','applyAlg','invAlg','Human','toCubie','SOLVED','describeMove','fi','parseAlg','FACELETS','OLL','PLL']);
 const {LESSONS,BASE,applyAlg,invAlg,Human,toCubie,fi}=L;
 for(const l of LESSONS)for(const b of l.blocks)for(const d of b.demos||[]){const s=Human.norm(applyAlg(BASE,invAlg(d.alg)));const c=toCubie(s);
  const y=['U2','U4','U6','U8'].map(k=>s[fi(k)]==='U'?1:0).join('');

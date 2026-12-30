@@ -5,7 +5,7 @@ const L = require('./load')(['cube.js'], ['randomState', 'SOLVED', 'rotFace9', '
 const page0 = 'file://' + path.join(__dirname, '../dist/giai-rubik.html'), out = process.argv[3] || '/tmp/e2e'; fs.mkdirSync(out, { recursive: true });
 const part = process.argv[2], launch = (args = []) => chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', ...args] });
 /* vẽ một mặt khối như camera nhìn thấy: nền lộn xộn, nghiêng nhẹ, ánh sáng ấm, nhiễu */
-const shotFn = ({ face, w, h, k, warm }) => {
+const shotFn = ({ face, w, h, k, warm, logo }) => {
   const C = { U: [226, 227, 222], R: [188, 18, 44], F: [0, 148, 74], D: [242, 206, 18], L: [246, 100, 24], B: [8, 74, 172] };
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d');
   const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#7d6b58'); g.addColorStop(1, '#3d4650'); c.fillStyle = g; c.fillRect(0, 0, w, h);
@@ -13,6 +13,15 @@ const shotFn = ({ face, w, h, k, warm }) => {
   c.translate(w / 2 + Math.sin(k) * 3, h / 2 + Math.cos(k * 1.3) * 3); c.rotate(0.05 + Math.sin(k * 0.7) * 0.008); const S = h * 0.75; c.fillStyle = '#141414'; c.fillRect(-S / 2 - 6, -S / 2 - 6, S + 12, S + 12);
   const lum = 0.78 + 0.2 * Math.abs(Math.sin(face.charCodeAt(4) * 3)), t = [1, 1 - warm * 0.2, 1 - warm * 0.45];
   [...face].forEach((f, i) => { const col = C[f].map((v, j) => Math.round((v * lum + 10) * t[j])); c.fillStyle = `rgb(${col})`; c.beginPath(); c.roundRect(-S / 2 + (i % 3) * S / 3 + S * 0.016, -S / 2 + Math.floor(i / 3) * S / 3 + S * 0.016, S / 3 - S * 0.032, S / 3 - S * 0.032, S * 0.03); c.fill(); });
+  if (logo && face[4] === 'U') { // logo của hãng in giữa ô tâm trắng
+    const q = S / 3, ink = (v) => `rgb(${v.map((x, j) => Math.round(x * lum * t[j]))})`; c.save(); c.lineWidth = q * 0.13; c.lineJoin = 'round';
+    if (logo === 1) { c.fillStyle = ink([20, 60, 190]); c.beginPath(); c.arc(0, 0, q * 0.31, 0, 7); c.fill(); c.fillStyle = ink([240, 240, 240]); c.fillRect(-q * 0.18, -q * 0.05, q * 0.36, q * 0.1); }
+    if (logo === 2) { c.strokeStyle = ink([205, 20, 40]); c.beginPath(); c.moveTo(-q * 0.27, q * 0.24); c.lineTo(-q * 0.27, -q * 0.24); c.lineTo(0, q * 0.08); c.lineTo(q * 0.27, -q * 0.24); c.lineTo(q * 0.27, q * 0.24); c.stroke(); }
+    if (logo === 3) { c.fillStyle = ink([25, 25, 28]); c.font = `800 ${q * 0.42}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ABC', 0, 0); }
+    if (logo === 4) [[210, 20, 45], [0, 150, 75], [245, 205, 20], [250, 105, 25], [10, 80, 185], [20, 20, 20]].forEach((v, i) => { c.fillStyle = ink(v); c.fillRect(-q * 0.36 + (i % 3) * q * 0.24, -q * 0.3 + Math.floor(i / 3) * q * 0.3, q * 0.23, q * 0.28); });
+    if (logo === 5) { c.fillStyle = ink([240, 100, 25]); c.beginPath(); c.arc(0, 0, q * 0.43, 0, 7); c.fill(); }
+    c.restore();
+  }
   const gl = c.createLinearGradient(-S / 2, -S / 2, S / 2, S / 2); gl.addColorStop(0, 'rgba(255,255,255,.14)'); gl.addColorStop(0.5, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(0,0,0,.16)'); c.fillStyle = gl; c.fillRect(-S / 2, -S / 2, S, S);
   return cv.toDataURL('image/jpeg', 0.85).split(',')[1];
 };
@@ -24,7 +33,7 @@ const scanned = (p) => p.evaluate(() => netState());
   if (part === 'cam') {
     const s = L.randomState(), b0 = await launch(), d = await b0.newPage(), frames = []; await d.goto(page0);
     const v = await seenFaces(d, s), play = [[v[0], 75], [v[1], 60], [v[0], 75], [v[2], 60], [v[3], 60], [v[4], 60], [v[5], 90]]; // lượt thứ ba cố ý xoay nhầm về mặt đầu
-    for (const [face, n] of play) { const uniq = []; for (let k = 0; k < 6; k++) uniq.push(Buffer.from(await d.evaluate(shotFn, { face, w: 640, h: 480, k, warm: 0.6 }), 'base64')); for (let k = 0; k < n; k++) frames.push(uniq[k % 6]); }
+    for (const [face, n] of play) { const uniq = []; for (let k = 0; k < 6; k++) uniq.push(Buffer.from(await d.evaluate(shotFn, { face, w: 640, h: 480, k, warm: 0.6, logo: +process.argv[4] || 0 }), 'base64')); for (let k = 0; k < n; k++) frames.push(uniq[k % 6]); }
     await b0.close(); fs.writeFileSync('/tmp/cam.mjpeg', Buffer.concat(frames));
     const b = await launch(['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--use-file-for-fake-video-capture=/tmp/cam.mjpeg']);
     const p = await b.newPage({ viewport: { width: 1180, height: 780 } }); p.on('pageerror', (e) => errs.push(e.message));

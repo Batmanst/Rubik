@@ -1,5 +1,5 @@
 // node test/t3.js <số khối> : hai cách giải của người, và phần đánh giá 6 mặt
-const L=require('./load')(['cube.js','twophase.js','algs.js','human.js'],['applyAlg','SOLVED','Human','randomState','isSolved','invAlg','isRotation','parseAlg','FACES']);
+const L=require('./load')(['i18n.js','en.js','cube.js','twophase.js','algs.js','human.js'],['applyAlg','SOLVED','Human','randomState','isSolved','invAlg','isRotation','parseAlg','FACES']);
 const N={U:'trắng',R:'đỏ',F:'xanh lá',D:'vàng',L:'cam',B:'xanh dương'};
 const {applyAlg,Human,isSolved,SOLVED}=L;const cnt=+process.argv[2]||60;
 const easy=['','R','U',"R U R' U'","M2 U M2 U2 M2 U M2","F2 B2"].map(a=>a?applyAlg(SOLVED,a):SOLVED);

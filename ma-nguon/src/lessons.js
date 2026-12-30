@@ -171,4 +171,4 @@ const MOVE_TEXT = {
   z: ['Nghiêng cả khối, mặt trái lên trên', 'Nghiêng cả khối, mặt phải lên trên'],
 };
 const HALF_TEXT = { R: 'Cột phải nửa vòng', L: 'Cột trái nửa vòng', U: 'Tầng trên nửa vòng', D: 'Tầng dưới nửa vòng', F: 'Mặt trước nửa vòng', B: 'Mặt sau nửa vòng', M: 'Cột giữa nửa vòng', E: 'Tầng giữa nửa vòng', S: 'Lát giữa nửa vòng', r: 'Hai cột bên phải nửa vòng', l: 'Hai cột bên trái nửa vòng', u: 'Hai tầng trên nửa vòng', d: 'Hai tầng dưới nửa vòng', f: 'Hai lớp trước nửa vòng', b: 'Hai lớp sau nửa vòng', x: 'Lật cả khối nửa vòng, trên thành dưới', y: 'Xoay cả khối, mặt sau ra trước', z: 'Lật úp cả khối, mặt trước giữ nguyên' };
-const describeMove = (m) => (m.endsWith('2') ? HALF_TEXT[m[0]] : MOVE_TEXT[m[0]][m.endsWith("'") ? 1 : 0]);
+const describeMove = (m) => tr(m.endsWith('2') ? HALF_TEXT[m[0]] : MOVE_TEXT[m[0]][m.endsWith("'") ? 1 : 0]);
