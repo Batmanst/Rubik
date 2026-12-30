@@ -1,9 +1,13 @@
 /* Vẽ khối 3D bằng canvas 2D, không cần thư viện. Cùng một hàm dùng cho mô hình xoay được và ảnh từng bước. */
 const PAINT = { U: '#f7f7f2', R: '#d2122e', F: '#009b48', D: '#ffd500', L: '#ff6a13', B: '#0051ba', X: '#8d9299' };
-const BODY = '#15171a', INNER = '#2a2d32';
+const BODY = '#1a1a1c', INNER = '#2c2c30', PINK = '#ff2d9b', WHITE = '#ffffff';
 const VIEW = { yaw: -37, pitch: 27 };
 
+const SHADES = new Map(); // mỗi khung hình tô vài trăm mảng, nhớ lại màu đã tính cho nhẹ máy
 function shade(hex, k) {
+  const q = Math.round(k * 64), key = hex + q; let v = SHADES.get(key); if (!v) { if (SHADES.size > 4000) SHADES.clear(); SHADES.set(key, (v = shadeOf(hex, q / 64))); } return v;
+}
+function shadeOf(hex, k) {
   const n = parseInt(hex.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(v * k)));
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
@@ -13,14 +17,16 @@ function rotVec(v, axis, ang) {
   return r;
 }
 const ROUND = (() => { // sticker bo góc, toạ độ trong ô [-0.5, 0.5]
-  const h = 0.425, r = 0.11, pts = [];
+  const h = 0.43, r = 0.14, pts = [];
   for (const [cx, cy, a0] of [[h - r, h - r, 0], [r - h, h - r, 90], [r - h, r - h, 180], [h - r, r - h, 270]])
     for (let i = 0; i <= 3; i++) { const a = ((a0 + i * 30) * Math.PI) / 180; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
   return pts;
 })();
 const FRAME = ROUND.map(([x, y]) => [x * 1.19, y * 1.19]);
 const SQUARE = [[0.5, 0.5], [-0.5, 0.5], [-0.5, -0.5], [0.5, -0.5]];
-const FAC_BY_CUBIE = (() => { const m = {}; FACELETS.forEach((f, i) => { (m[f.pos.join()] ||= []).push(i); }); return m; })();
+const cubieAt = (p) => (p[0] + 1) * 9 + (p[1] + 1) * 3 + p[2] + 1;
+const FAC_BY_CUBIE = (() => { const m = Array.from({ length: 27 }, () => []); FACELETS.forEach((f, i) => m[cubieAt(f.pos)].push(i)); return m; })();
+const DOT = Array.from({ length: 16 }, (_, i) => [0.17 * Math.cos((i * Math.PI) / 8), 0.17 * Math.sin((i * Math.PI) / 8)]), DOT2 = DOT.map(([x, y]) => [x * 0.55, y * 0.55]);
 
 /* Phép chiếu chung cho việc vẽ và việc dò ô dưới ngón tay. */
 function viewer(w, h, opts) {
@@ -44,6 +50,13 @@ function hitCube(w, h, opts, x, y) {
   return FACELETS.findIndex((f) => faces(f) <= 1.5 && inside(f, 1.7));
 }
 
+/* Bóng đổ mềm, vẽ sẵn một lần rồi kéo giãn theo góc nhìn. */
+let SHADOW = null;
+function shadowSprite() {
+  if (SHADOW) return SHADOW; const n = 128; SHADOW = document.createElement('canvas'); SHADOW.width = SHADOW.height = n; const c = SHADOW.getContext('2d'), g = c.createRadialGradient(n / 2, n / 2, n * 0.17, n / 2, n / 2, n / 2);
+  g.addColorStop(0, 'rgba(0,0,0,.26)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, n, n); return SHADOW;
+}
+
 /* opts: yaw, pitch (độ), turn {move, t 0..1}, arrow (tên bước), ghost (hiện mặt khuất), mark (hàm i -> màu khung đánh dấu), dim (hàm i -> true nếu làm mờ), zoom, shadow */
 function drawCube(ctx, w, h, state, opts = {}) {
   const { sp, DIST, S, toView, proj, cam } = viewer(w, h, opts);
@@ -64,19 +77,21 @@ function drawCube(ctx, w, h, state, opts = {}) {
       const g = angOf(layer); return g ? rotVec(p, axis, g) : p;
     });
   };
+  const target = (pos, n, lift, layer) => { poly(quad(pos, n, DOT, lift, layer), WHITE, BODY, 1.4); poly(quad(pos, n, DOT2, lift + 0.002, layer), BODY); };
   const paint = (i) => (opts.dim && opts.dim(i) ? PAINT.X : PAINT[state[i]] || PAINT.X);
 
   if (opts.shadow !== false) {
     const c = proj([0, -1.5, 0]);
-    ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = '#000'; ctx.beginPath();
-    ctx.ellipse(c[0], c[1] + Math.min(w, h) * 0.075 * (opts.zoom ?? 1), (S / DIST) * 2.15, (S / DIST) * (0.55 + 1.3 * Math.abs(sp)), 0, 0, 7); ctx.fill(); ctx.restore();
+    const rx = (S / DIST) * 2.5, ry = (S / DIST) * (0.7 + 1.5 * Math.abs(sp));
+    ctx.drawImage(shadowSprite(), c[0] - rx, c[1] + Math.min(w, h) * 0.07 * (opts.zoom ?? 1) - ry, rx * 2, ry * 2);
   }
   if (opts.ghost) { // các mặt khuất, hiện lơ lửng phía sau
     FACELETS.forEach((f, i) => {
       const g = angOf(f.pos[axis]), n = g ? rotVec(f.n, axis, g) : f.n;
       if (n[0] * cam[0] + n[1] * cam[1] + n[2] * cam[2] > 1.5) return;
-      const mk = opts.mark && opts.mark(i); if (mk) poly(quad(f.pos, f.n, FRAME, 1.69, f.pos[axis]), mk);
-      ctx.globalAlpha = 0.9; poly(quad(f.pos, f.n, ROUND, 1.7, f.pos[axis]), shade(paint(i), 0.92)); ctx.globalAlpha = 1;
+      const mk = opts.mark && opts.mark(i); if (mk) poly(quad(f.pos, f.n, FRAME, 1.69, f.pos[axis]), mk, mk === WHITE ? BODY : null, 1);
+      poly(quad(f.pos, f.n, ROUND, 1.7, f.pos[axis]), shade(paint(i), 0.95), 'rgba(0,0,0,.16)', 1);
+      if (mk === WHITE) target(f.pos, f.n, 1.71, f.pos[axis]);
     });
   }
   const far = (c) => [-1, 0, 1].sort((p, q) => Math.abs(q - c) - Math.abs(p - c));
@@ -85,7 +100,7 @@ function drawCube(ctx, w, h, state, opts = {}) {
     const g = angOf(layer), lc = g ? rotVec(cam, axis, -g) : cam;
     for (const pa of far(lc[a])) for (const pb of far(lc[b])) {
       const pos = [0, 0, 0]; pos[axis] = layer; pos[a] = pa; pos[b] = pb;
-      const own = FAC_BY_CUBIE[pos.join()] || [];
+      const own = FAC_BY_CUBIE[cubieAt(pos)];
       for (let k = 0; k < 3; k++) for (const sgn of [-1, 1]) {
         if (sgn * lc[k] <= sgn * pos[k] * 1 + 0.5) continue; // mặt quay lưng lại camera
         if (k !== axis && pos[k] !== sgn) continue;          // giáp viên khác trong cùng lớp
@@ -94,7 +109,7 @@ function drawCube(ctx, w, h, state, opts = {}) {
         const wn = g ? rotVec(n, axis, g) : n, L = lit(wn);
         const outer = pos[k] === sgn, body = shade(outer ? BODY : INNER, L);
         poly(quad(pos, n, SQUARE, 0, layer), body, body, 0.8);
-        if (outer) { const i = own.find((x) => FACELETS[x].n[k] === sgn), mk = opts.mark && opts.mark(i); if (mk) poly(quad(pos, n, FRAME, 0.006, layer), mk); poly(quad(pos, n, ROUND, 0.012, layer), shade(paint(i), L)); }
+        if (outer) { const i = own.find((x) => FACELETS[x].n[k] === sgn), mk = opts.mark && opts.mark(i); if (mk) poly(quad(pos, n, FRAME, 0.006, layer), mk); poly(quad(pos, n, ROUND, 0.012, layer), shade(paint(i), L)); if (mk === WHITE) target(pos, n, 0.014, layer); }
       }
     }
   }
@@ -116,7 +131,7 @@ function drawCube(ctx, w, h, state, opts = {}) {
       for (const t of [from, to]) { const p = [0, 0, 0]; p[A] = mid; p[k] = s * R; p[o] = t * dirO; if (!(j && t === from)) pts.push({ p, k, s }); }
     }
     if (m.q < 0) pts.reverse();
-    const wide = m.layers.length === 3 ? 0.32 : 0.2, headW = wide * 2.3, headL = 0.62;
+    const wide = m.layers.length === 3 ? 0.27 : 0.16, headW = wide * 2.5, headL = 0.56;
     const end = pts[pts.length - 1].p, pre = pts[pts.length - 2].p;
     const len = Math.hypot(...end.map((v, i) => v - pre[i])), d = end.map((v, i) => (v - pre[i]) / len);
     const off = (p, w0, along = 0) => { const q = p.map((v, i) => v + d[i] * along); q[A] += w0; return q; };
@@ -127,17 +142,17 @@ function drawCube(ctx, w, h, state, opts = {}) {
     const hl = neck.slice(), hr = neck.slice(); hl[A] += headW; hr[A] -= headW;
     let shape = [...left, nl, hl, end, hr, nr, ...right.reverse()];
     const u = S / DIST;
-    poly(shape, '#ffffff', '#101214', Math.max(1.5, u * 0.09));
+    poly(shape, '#ffffff', BODY, Math.max(1.2, u * 0.06));
     if (Math.abs(m.q) === 2) { // nửa vòng: thêm một đầu mũi tên nữa
       const back = -headL * 0.95, h2 = [off(neck, headW, back + headL * 0.0), off(end, 0, back), off(neck, -headW, back)];
-      poly(h2, '#ffffff', '#101214', Math.max(1.5, u * 0.09));
+      poly(h2, '#ffffff', BODY, Math.max(1.2, u * 0.06));
     }
   }
 }
 
 /* Canvas nét trên màn hình mật độ cao. */
 function fitCanvas(cv, w, h) {
-  const r = Math.min(3, window.devicePixelRatio || 1);
+  const r = Math.min(2, window.devicePixelRatio || 1); // quá 2 điểm ảnh mắt không phân biệt được mà máy phải vẽ gấp đôi
   if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
   const ctx = cv.getContext('2d'); ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, w, h); return ctx;
 }

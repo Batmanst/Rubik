@@ -54,15 +54,15 @@ const scanned = (p) => p.evaluate(() => netState());
       await p.click('#shoot'); await p.waitForTimeout(60);
     }
     const got = await scanned(p); console.log('ảnh chụp, 2 mặt cầm lệch chiều:', got === s ? 'ĐÚNG' : 'SAI', '|', await p.textContent('#say'));
-    await p.click('#solve'); await p.waitForFunction(() => sol.faces); await p.click('#start');
+    await p.click('#solve'); await p.waitForFunction(() => sol.faces); await p.click('#svGo');
     // đi hết lời giải người mới bằng nút lớn, chạy nhanh
-    await p.evaluate(() => { store.speed = 11; }); const n = await p.evaluate(() => sol.tasks.length); let stops = 0;
-    for (let k = 0; k < n; k++) { await p.evaluate(() => sp.go(task().b)); const ok = await p.evaluate(() => sp.i === task().b && $('gNext').textContent); if (k < n - 1) { if (ok !== 'Việc tiếp theo') console.log('nút sai ở việc', k, ok); await p.click('#gNext'); stops += await p.evaluate(() => sp.i === task().a) ? 1 : 0; } }
+    await p.evaluate(() => { store.rate = 6; }); const n = await p.evaluate(() => sol.tasks.length); let stops = 0;
+    for (let k = 0; k < n; k++) { await p.evaluate(() => sp.go(task().b)); const ok = await p.evaluate(() => sp.i === task().b && $('svGo').textContent); if (k < n - 1) { if (ok !== 'Việc tiếp theo') console.log('nút sai ở việc', k, ok); await p.click('#svGo'); stops += await p.evaluate(() => sp.i === task().a) ? 1 : 0; } }
     console.log('người mới:', n, 'việc,', stops, 'lần sang việc đúng chỗ, giải xong:', await p.evaluate(() => isSolved(sp.states[sp.i]) && sp.i === sp.moves.length));
-    await p.evaluate(() => goTask(3)); await p.click('#gNext'); await p.waitForFunction(() => !sp.playing && sp.i === task().b, null, { timeout: 15000 }); console.log('phát một việc rồi tự dừng: đúng');
+    await p.evaluate(() => goTask(3)); await p.click('#svPlay'); await p.waitForFunction(() => !sp.playing && sp.i === task().b, null, { timeout: 15000 }); console.log('phát một việc rồi tự dừng: đúng');
     const get = async (sel) => { const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 50000 }), p.click(sel)]); await dl.saveAs(`${out}/${dl.suggestedFilename()}`); return dl.suggestedFilename() + ' ' + fs.statSync(`${out}/${dl.suggestedFilename()}`).size; };
-    console.log(await get('#sheet')); await p.click('#v-solve .mode button:nth-child(2)'); await p.waitForFunction(() => sol.short && !sol.searching, null, { timeout: 20000 });
-    console.log('chuyên gia:', await p.innerText('#proN'), '|', await p.innerText('#proS'), '| giải xong:', await p.evaluate(() => isSolved(applyAlg(sol.cube, sol.short)))); console.log(await get('#sheet')); console.log(await get('#zip'));
+    await p.click('#allPics summary'); console.log(await get('#sheet')); await p.evaluate(() => sp.go(0)); await p.click('#v-solve .mode button:nth-child(2)'); await p.waitForFunction(() => sol.short && !sol.searching, null, { timeout: 20000 });
+    console.log('chuyên gia:', await p.innerText('#proN'), '|', await p.innerText('#proS'), '| giải xong:', await p.evaluate(() => isSolved(applyAlg(sol.cube, sol.short)))); await p.click('#allPics summary'); console.log(await get('#sheet')); console.log(await get('#zip'));
     await p.click('#cfopBox summary'); await p.waitForFunction(() => sol.cfop); await p.waitForTimeout(100); console.log('cfop:', (await p.innerText('#cfopA')).split('\n').length, 'dòng');
     await p.reload(); await p.waitForFunction(() => sol.short || sol.faces, null, { timeout: 15000 }); console.log('tải lại trang vẫn giữ khối:', await p.evaluate((s) => sol.cube === s, s)); await b.close();
   }
@@ -76,9 +76,9 @@ const scanned = (p) => p.evaluate(() => netState());
   if (part === 'timer') {
     const b = await launch(), p = await b.newPage({ viewport: { width: 1180, height: 780 } }); p.on('pageerror', (e) => errs.push(e.message)); await p.goto(page0 + '#luyen');
     for (let i = 0; i < 5; i++) { await p.waitForTimeout(450); await p.keyboard.down('Space'); await p.waitForTimeout(80); await p.keyboard.up('Space'); await p.waitForTimeout(300 + i * 40); await p.keyboard.down('Space'); await p.keyboard.up('Space'); }
-    console.log('đồng hồ:', (await p.innerText('#stats')).replace(/\n+/g, ' ')); await p.click('#drill .btn.blue'); console.log('nhận dạng:', (await p.innerText('#drill')).replace(/\n+/g, ' | '));
+    console.log('đồng hồ:', (await p.innerText('#stats')).replace(/\n+/g, ' ')); await p.click('#prTabs button:nth-child(2)'); await p.click('#drill .btn'); console.log('nhận dạng:', (await p.innerText('#drill')).replace(/\n+/g, ' | '));
     await p.goto(page0 + '#hoc-ki-hieu'); await p.click('.keys button:nth-of-type(1)'); await p.waitForTimeout(1200); await p.click('.keys button:nth-of-type(4)'); await p.waitForTimeout(1200); console.log('kí hiệu U rồi R:', await p.evaluate(() => lp.states[lp.i] === applyAlg(BASE, 'U R')));
-    await p.goto(page0 + '#mau'); await p.fill('#scr', "R U R' U'"); await p.click('#scrGo'); console.log('nhập công thức:', await p.evaluate(() => netState() === applyAlg(SOLVED, "R U R' U'"))); 
+    await p.goto(page0 + '#mau'); await p.evaluate(() => { $('scrBox').hidden = false; }); await p.fill('#scr', "R U R' U'"); await p.click('#scrGo'); console.log('nhập công thức:', await p.evaluate(() => netState() === applyAlg(SOLVED, "R U R' U'"))); 
     await p.click('#net button:nth-child(1)'); await p.click('#pal button:nth-child(2)'); await p.click('#net button:nth-child(1)'); console.log('báo lỗi:', await p.innerText('#say'), '| nút giải bị khóa:', await p.isDisabled('#solve')); await b.close();
   }
   if (errs.length) { console.log('LỖI', errs); process.exitCode = 1; }

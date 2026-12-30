@@ -3,7 +3,7 @@ const L=require('./load')(['i18n.js','en.js','cube.js','twophase.js','algs.js','
 const {Wish}=L,N=+process.argv[2]||300;const id=[...Array(54).keys()];
 const track=(i,mv)=>mv.reduce((x,m)=>L.moveInfo(m).perm[x],i);
 let t0=Date.now();Wish.plan(L.SOLVED,0,2);console.log('lập bảng lần đầu',Date.now()-t0,'ms');
-let bad=[];const st={quick:[],keep:[],pure:[]};let slow=0,noPure=0,same=0,brokeQ=0,maxT=0;
+let bad=[];const st={quick:[],keep:[],pure:[],finish:[]};let slow=0,noPure=0,same=0,brokeQ=0,maxT=0;
 for(let n=0;n<N;n++){
   const mode=n%3,s=mode===0?L.randomState():mode===1?L.applyAlg(L.SOLVED,L.randomScramble(4)):L.applyAlg(L.SOLVED,L.randomScramble(1+n%3));
   const from=[...id].filter(i=>i%9!==4)[Math.floor(Math.random()*48)],tos=id.filter(j=>Wish.canReach(from,j)),to=tos[Math.floor(Math.random()*tos.length)];

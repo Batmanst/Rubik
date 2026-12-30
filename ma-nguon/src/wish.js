@@ -149,15 +149,35 @@ const Wish = (() => {
     return best;
   }
 
+  const count = (state) => settled(state).filter(Boolean).length;
+  /* right: số viên đúng chỗ sau khi chuyển; lost: số viên đang đúng bị làm lệch. pick: cách nên xem trước. */
   function plan(state, from, to) {
-    const ok = settled(state), ways = [], q = quickest(state, from, to, ok);
+    const ok = settled(state), now = ok.filter(Boolean).length, ways = [], q = quickest(state, from, to, ok), home = homeOf(state, from), t = twin(state, from, to);
     ways.push({ id: 'quick', ...q, parts: q.moves.map((m) => ({ id: 'step', moves: [m] })) });
-    const lost = (w) => w.broken.filter((k) => k !== pieceOf[from] && k !== pieceOf[to]).length;
-    const p = pure(state, from, to, ok);
+    const lost = (w) => w.broken.filter((k) => k !== pieceOf[from] && k !== pieceOf[to]).length, p = pure(state, from, to, ok);
     if (lost(q)) { const g = gentle(state, from, to, ok); if (g && (!p || g.moves.length < p.moves.length)) ways.push({ id: 'keep', ...g, parts: g.moves.map((m) => ({ id: 'step', moves: [m] })) }); }
     if (p && p.moves.length > q.moves.length) ways.push({ id: 'pure', ...p });
-    const home = homeOf(state, from);
-    return { ways, home, homeTurns: far(home)[from], twin: twin(state, from, to), twinTurns: twin(state, from, to) === null ? 0 : far(to)[twin(state, from, to)], settled: ok.filter(Boolean).length };
+    const rate = (w) => { w.lost = lost(w); w.right = count(applyAlg(state, w.moves)); }; ways.forEach(rate);
+    // gần xong, hoặc không cách nào thêm được viên đúng: đưa ô về chỗ bằng chính lời giải của cả khối
+    if (to === home && !ways.some((w) => w.right === 20) && (20 - now <= 5 || !ways.some((w) => !w.lost && w.right > now))) {
+      const moves = TwoPhase.search(state, { timeMs: 900 }).moves, w = { id: 'finish', moves, ...effect(moves, state, ok), parts: moves.map((m) => ({ id: 'step', moves: [m] })) }; rate(w); ways.push(w);
+    }
+    const fit = ways.filter((w) => !w.lost && (to !== home || w.right > now)).sort((x, y) => x.moves.length - y.moves.length)[0];
+    return { ways, pick: fit ? ways.indexOf(fit) : 0, home, homeTurns: far(home)[from], twin: t, twinTurns: t === null ? 0 : far(to)[t], settled: now };
   }
-  return { plan, path, hold, far, settled, effect, homeOf, canReach, kind, pieceOf, PIECE, quickest, gentle, pure };
+
+  /* Ô nên chuyển tiếp: viên về đúng chỗ nhanh nhất mà không làm lệch viên nào đang đúng. */
+  function suggest(state, ms = 700) {
+    const ok = settled(state), keep = PIECE.map((_, k) => k).filter((k) => ok[k]), until = Date.now() + ms;
+    const list = PIECE.map((p, k) => k).filter((k) => !ok[k]).map((k) => ({ from: PIECE[k][0], to: homeOf(state, PIECE[k][0]) })); if (!list.length) return null;
+    for (let len = 1; len <= 7 && Date.now() < until; len++) {
+      let best = null;
+      for (const x of list) if (far(x.to)[x.from] <= len && Date.now() < until) walk(x.from, x.to, len, keep, (moves) => { const cost = awkward(moves) - 3 * count(applyAlg(state, moves)); if (!best || cost < best.cost) best = { ...x, cost }; }, until);
+      if (best) return { from: best.from, to: best.to };
+    }
+    let best = null; const end = Date.now() + ms;
+    for (const x of list) { if (best && Date.now() > end) break; const p = pure(state, x.from, x.to, ok); if (p && !p.broken.length && (!best || p.moves.length < best.n)) best = { ...x, n: p.moves.length }; }
+    return best ? { from: best.from, to: best.to } : { from: list[0].from, to: list[0].to };
+  }
+  return { plan, suggest, count, path, hold, far, settled, effect, homeOf, canReach, kind, pieceOf, PIECE, quickest, gentle, pure };
 })();

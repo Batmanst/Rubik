@@ -17,4 +17,4 @@ const EN=new Function(fs.readFileSync(at('en.js'),'utf8')+';return EN')();
 const miss=[...keys].filter(([k])=>!(k in EN)),extra=Object.keys(EN).filter((k)=>!keys.has(k)),holes=(s)=>[...new Set((s.match(/\{\d+/g)||[]))].sort().join();
 const bad=Object.entries(EN).filter(([k,v])=>holes(k)!==holes(v)||VI.test(v));
 if(process.argv[2]==='in')console.log(JSON.stringify(miss.map(([k])=>k),null,0));
-else{console.log(`${keys.size} câu, thiếu ${miss.length}, thừa ${extra.length}, chỗ điền lệch hoặc còn dấu tiếng Việt ${bad.length}`);miss.slice(0,20).forEach((x)=>console.log(' thiếu',x[1],x[0]));extra.slice(0,20).forEach((x)=>console.log(' thừa',x));bad.slice(0,20).forEach((x)=>console.log(' lệch',x));if(miss.length||bad.length)process.exitCode=1}
+else{console.log(`${keys.size} câu, thiếu ${miss.length}, thừa ${extra.length}, chỗ điền lệch hoặc còn dấu tiếng Việt ${bad.length}`);miss.slice(0,20).forEach((x)=>console.log(' thiếu',x[1],x[0]));extra.slice(0,process.argv[2]==='all'?999:20).forEach((x)=>console.log(' thừa',x));bad.slice(0,20).forEach((x)=>console.log(' lệch',x));if(miss.length||bad.length)process.exitCode=1}
