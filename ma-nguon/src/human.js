@@ -1,6 +1,7 @@
 /* Hai cách giải như người chơi: từng tầng (cơ bản) và CFOP (nâng cao).
    Kết quả là danh sách chặng; mỗi chặng gồm các nhóm {note, moves}. */
 const Human = (() => {
+  const TILT = 4; // đổi cách cầm khối dễ gây nhầm, nên tính đắt hơn hai lần xoay lớp
   const Y_OF = ['', 'y', 'y2', "y'"], U_OF = ['', 'U', 'U2', "U'"];
 
   /* Đổi màu về tên mặt hiện tại (theo ô tâm), để logic không phụ thuộc cách cầm khối. */
@@ -28,7 +29,7 @@ const Human = (() => {
       const t = this.now.tasks; t[t.length - 1].parts.push({ note, moves, ...extra });
     }
     col(face) { return this.s[FACES.indexOf(face) * 9 + 4]; } // màu của tâm một mặt trong cách cầm hiện tại
-    get cost() { let n = 0; for (const x of this.stages) for (const t of x.tasks) for (const p of t.parts) for (const m of p.moves) n += isRotation(m) ? 0.6 : 1; return n; }
+    get cost() { let n = 0; for (const x of this.stages) for (const t of x.tasks) for (const p of t.parts) for (const m of p.moves) n += isRotation(m) ? TILT : 1; return n; }
     done() { for (const x of this.stages) { x.tasks = x.tasks.filter((t) => t.parts.length); x.groups = x.tasks.flatMap((t) => t.parts); } return this.stages; }
   }
   const cheapest = (runs) => runs.reduce((a, b) => (b.cost < a.cost - 1e-9 ? b : a));
@@ -163,54 +164,59 @@ const Human = (() => {
 
     /* --- Góc đáy --- */
     r.stage('corners', tt`Các góc ${D}`, tt`Đưa từng góc có màu ${D} lên ngay phía trên chỗ của nó rồi thả xuống. Xong chặng này là xong tầng một.`, tt`Cả mặt đáy màu ${D}, và hàng dưới của bốn mặt bên đều một màu.`);
-    const cornersFrom = (q) => {
+    /* Khe đang ở trước phải hay trước trái đều thả được, nên thường không phải xoay cả khối. */
+    const cornersFrom = (q, cap = { cost: Infinity }) => {
       const c = cub(q.s), todo = [4, 5, 6, 7].filter((k) => cornerAt(c, k) !== k * 3);
-      if (!todo.length) return q;
-      const up = todo.filter((k) => c.cp.indexOf(k) < 4);
-      return cheapest((up.length ? up : todo.filter((i) => c.cp[i] >= 4)).map((k) => {
-        const n = q.clone(), slot = TURN[k - 4];
+      if (!todo.length) { if (q.cost < cap.cost) cap.cost = q.cost; return q; }
+      if (q.cost + todo.length * 3 >= cap.cost) return null;
+      const up = todo.filter((k) => c.cp.indexOf(k) < 4), list = up.length ? up : todo.filter((i) => c.cp[i] >= 4);
+      const runs = list.flatMap((k) => [0, 1].map((left) => [k, left, (TURN[k - 4] + left) % 4])).sort((a, b) => (a[2] ? 1 : 0) - (b[2] ? 1 : 0)).map(([k, left, slot]) => {
+        const n = q.clone(), hand = left ? tt`trái` : tt`phải`, seen = applyAlg(q.s, Y_OF[slot]), home = left ? 5 : 4; // vị trí tả theo cách cầm sau khi xoay cả khối
         if (up.length) {
-          const cols = CORNER_NAMES[k].split('').map((f) => q.col(f)), name = cols.map((x) => N[x]).join(' – '), at = c.cp.indexOf(k), look = lookOf(q.s, CORNER_FAC[at], dc);
-          n.task(tt`Góc ${name}`, tt`Tìm góc ${name}: nó đang ở ${cornerPlace(at)}, ô ${D} ${tr(look)}. Chỗ của nó ở ${cornerPlace(k)}.`, '', cols.join(''), true);
-          n.go(tt`Xoay cả khối để chỗ trống của góc này nằm ở phía trước, bên phải.`, Y_OF[slot]);
-          n.go(tt`Xoay tầng trên để góc đứng ngay phía trên chỗ của nó.`, U_OF[TURN[cub(n.s).cp.indexOf(4)]]);
-          const o = cub(n.s).co[0], t = n.now.tasks[n.now.tasks.length - 1];
-          if (o === 1) { t.why = tt`Khi góc đứng phía trên chỗ của nó, ô ${D} nhìn sang phải. Kéo mặt phải lên để mở khe, đưa góc vào rồi hạ xuống.`; n.go(tt`Ô ${D} nhìn sang phải: thả góc xuống từ mặt phải.`, "R U R'"); }
-          else if (o === 2) { t.why = tt`Khi góc đứng phía trên chỗ của nó, ô ${D} nhìn về phía bạn. Dùng mặt trước để mở khe, đưa góc vào rồi đóng lại.`; n.go(tt`Ô ${D} nhìn về bạn: thả góc xuống từ mặt trước.`, "F' U' F"); }
-          else { t.why = tt`Khi góc đứng phía trên chỗ của nó, ô ${D} ngửa lên nên chưa thả xuống được. Ba bước đầu lật ô ${D} ra hông, bốn bước sau thả góc xuống.`; n.go(tt`Ô ${D} ngửa lên: lật góc ra hông rồi thả xuống.`, "R U2 R' U' R U R'"); }
+          const cols = CORNER_NAMES[k].split('').map((f) => q.col(f)), name = cols.map((x) => N[x]).join(' – '), at = cub(seen).cp.indexOf(home), look = lookOf(seen, CORNER_FAC[at], dc);
+          n.task(tt`Góc ${name}`, tt`Tìm góc ${name}: nó đang ở ${cornerPlace(at)}, ô ${D} ${tr(look)}. Chỗ của nó ở ${cornerPlace(home)}.`, '', cols.join(''), true);
+          n.go(tt`Xoay cả khối để chỗ trống của góc này nằm ở phía trước, bên ${hand}.`, Y_OF[slot]);
+          n.go(tt`Xoay tầng trên để góc đứng ngay phía trên chỗ của nó.`, U_OF[(TURN[cub(n.s).cp.indexOf(left ? 5 : 4)] + left) % 4]);
+          const o = cub(n.s).co[left ? 1 : 0], t = n.now.tasks[n.now.tasks.length - 1];
+          if (o === (left ? 2 : 1)) { t.why = tt`Khi góc đứng phía trên chỗ của nó, ô ${D} nhìn sang ${hand}. Kéo mặt ${hand} lên để mở khe, đưa góc vào rồi hạ xuống.`; n.go(tt`Ô ${D} nhìn sang ${hand}: thả góc xuống từ mặt ${hand}.`, left ? "L' U' L" : "R U R'"); }
+          else if (o) { t.why = tt`Khi góc đứng phía trên chỗ của nó, ô ${D} nhìn về phía bạn. Dùng mặt trước để mở khe, đưa góc vào rồi đóng lại.`; n.go(tt`Ô ${D} nhìn về bạn: thả góc xuống từ mặt trước.`, left ? "F U F'" : "F' U' F"); }
+          else { t.why = tt`Khi góc đứng phía trên chỗ của nó, ô ${D} ngửa lên nên chưa thả xuống được. Ba bước đầu lật ô ${D} ra hông, bốn bước sau thả góc xuống.`; n.go(tt`Ô ${D} ngửa lên: lật góc ra hông rồi thả xuống.`, left ? "L' U2 L U L' U' L" : "R U2 R' U' R U R'"); }
         } else {
           const cols = CORNER_NAMES[c.cp[k]].split('').map((f) => q.col(f));
-          n.task(tt`Lấy một góc đang kẹt ra`, tt`Tầng trên không còn góc ${D} nào. Có góc nằm ở ${cornerPlace(k)} nhưng sai chỗ hoặc sai chiều.`, tt`Đẩy nó lên tầng trên trước, việc sau sẽ đặt lại cho đúng.`, cols.join(''));
-          n.go(tt`Xoay cả khối để góc đó nằm ở phía trước, bên phải.`, Y_OF[slot]); n.go(tt`Đẩy góc lên tầng trên.`, "R U R'");
+          n.task(tt`Lấy một góc đang kẹt ra`, tt`Tầng trên không còn góc ${D} nào. Có góc nằm ở ${cornerPlace(home)} nhưng sai chỗ hoặc sai chiều.`, tt`Đẩy nó lên tầng trên trước, việc sau sẽ đặt lại cho đúng.`, cols.join(''));
+          n.go(tt`Xoay cả khối để góc đó nằm ở phía trước, bên ${hand}.`, Y_OF[slot]); n.go(tt`Đẩy góc lên tầng trên.`, left ? "L' U' L" : "R U R'");
         }
-        return cornersFrom(n);
-      }));
+        return cornersFrom(n, cap);
+      }).filter(Boolean);
+      return runs.length ? cheapest(runs) : null;
     };
     r = cornersFrom(r);
 
     /* --- Tầng giữa --- */
     r.stage('middle', tt`Tầng giữa`, tt`Tìm cạnh không có màu ${U} ở tầng trên, khớp màu với tâm rồi đẩy sang phải hoặc sang trái.`, tt`Hai tầng dưới đã hoàn chỉnh.`);
-    const middleFrom = (q) => {
+    /* Khoá: khe bên phải hay trái, và ô bên hông của cạnh cùng màu mặt trước hay mặt bên. */
+    const PUSH = { RF: "U R U' R' U' F' U F", RS: "U' F' U F U R U' R'", LF: "U' L' U L U F U' F'", LS: "U F U' F' U' L' U L" };
+    const middleFrom = (q, cap = { cost: Infinity }) => {
       const c = cub(q.s), todo = [8, 9, 10, 11].filter((e) => edgeAt(c, e) !== e * 2);
-      if (!todo.length) return q;
-      const ups = [0, 1, 2, 3].filter((p) => c.ep[p] >= 8);
-      if (!ups.length) return cheapest(todo.map((e) => {
-        const n = q.clone(), cols = EDGE_NAMES[c.ep[e]].split('').map((f) => q.col(f));
-        n.task(tt`Lấy một cạnh đang kẹt ra`, tt`Cạnh ở ${edgePlace(e)} đang sai, mà tầng trên không còn cạnh nào dùng được.`, tt`Đẩy nó lên tầng trên bằng chính công thức đưa cạnh sang phải.`, cols.join(''));
-        n.go(tt`Xoay cả khối để cạnh đó nằm ở phía trước, bên phải.`, Y_OF[TURN[e - 8]]); n.go(tt`Đẩy cạnh lên tầng trên.`, "U R U' R' U' F' U F"); return middleFrom(n);
-      }));
-      return cheapest(ups.map((p) => {
-        const n = q.clone(), e = c.ep[p], cols = EDGE_NAMES[e].split('').map((f) => q.col(f)), side = q.s[EDGE_FAC[p][1]], top = q.s[EDGE_FAC[p][0]];
-        const y = [0, 1, 2, 3].find((k) => applyAlg(q.s, Y_OF[k])[FACES.indexOf('F') * 9 + 4] === side);
-        n.task(tt`Cạnh ${cols.map((x) => N[x]).join(' – ')}`, tt`Tìm cạnh ${cols.map((x) => N[x]).join(' – ')}: nó đang ở ${edgePlace(p)}, ô bên hông màu ${N[side]}, ô ngửa lên màu ${N[top]}. Cạnh này không có màu ${U} nên thuộc tầng giữa.`, '', cols.join(''), true);
-        n.go(tt`Xoay cả khối để tâm ${N[side]} hướng về bạn.`, Y_OF[y]);
-        const at = cub(n.s).ep.indexOf([8, 9, 10, 11].find((k) => { const g = EDGE_NAMES[k].split('').map((f) => n.col(f)); return g.includes(side) && g.includes(top); }));
-        n.go(tt`Xoay tầng trên cho ô ${N[side]} nằm ngay trên tâm ${N[side]}.`, U_OF[[1, 0, 3, 2][at]]);
-        const right = n.col('R') === top;
-        n.now.tasks[n.now.tasks.length - 1].why = tt`Tâm ${N[top]} nằm ${right ? tt`bên phải` : tt`bên trái`}, nên cạnh phải sang ${right ? tt`phải` : tt`trái`}. Đẩy cạnh ra xa khe, mở khe, rồi đưa góc và cạnh vào cùng lúc.`;
-        n.go(tt`Đưa cạnh sang ${right ? tt`phải` : tt`trái`}.`, right ? "U R U' R' U' F' U F" : "U' L' U L U F U' F'");
-        return middleFrom(n);
-      }));
+      if (!todo.length) { if (q.cost < cap.cost) cap.cost = q.cost; return q; }
+      if (q.cost + todo.length * 8 >= cap.cost) return null;
+      const ups = [0, 1, 2, 3].filter((p) => c.ep[p] >= 8), out = [];
+      const turnFor = (e, left) => (TURN[e - 8] + left) % 4, near = (a, b) => (a[2] ? 1 : 0) - (b[2] ? 1 : 0);
+      if (!ups.length) for (const [e, left, y] of todo.flatMap((e) => [0, 1].map((left) => [e, left, turnFor(e, left)])).sort(near)) {
+        const n = q.clone(), cols = EDGE_NAMES[c.ep[e]].split('').map((f) => q.col(f)), hand = left ? tt`trái` : tt`phải`;
+        n.task(tt`Lấy một cạnh đang kẹt ra`, tt`Cạnh ở ${edgePlace(left ? 9 : 8)} đang sai, mà tầng trên không còn cạnh nào dùng được.`, tt`Đẩy nó lên tầng trên bằng chính công thức đưa cạnh vào khe.`, cols.join(''));
+        n.go(tt`Xoay cả khối để cạnh đó nằm ở phía trước, bên ${hand}.`, Y_OF[y]); n.go(tt`Đẩy cạnh lên tầng trên.`, left ? PUSH.LF : PUSH.RF); out.push(middleFrom(n, cap));
+      }
+      else for (const [p, left, y] of ups.flatMap((p) => [0, 1].map((left) => [p, left, turnFor(c.ep[p], left)])).sort(near)) {
+        const n = q.clone(), e = c.ep[p], cols = EDGE_NAMES[e].split('').map((f) => q.col(f)), side = q.s[EDGE_FAC[p][1]], top = q.s[EDGE_FAC[p][0]], hand = left ? tt`trái` : tt`phải`, from = cub(applyAlg(q.s, Y_OF[y])).ep.indexOf(left ? 9 : 8);
+        n.task(tt`Cạnh ${cols.map((x) => N[x]).join(' – ')}`, tt`Tìm cạnh ${cols.map((x) => N[x]).join(' – ')}: nó đang ở ${edgePlace(from)}, ô bên hông màu ${N[side]}, ô ngửa lên màu ${N[top]}. Cạnh này không có màu ${U} nên thuộc tầng giữa.`, tt`Chỗ của cạnh là khe giữa tâm ${N[side]} và tâm ${N[top]}. Đẩy cạnh ra xa khe, mở khe, rồi đưa góc và cạnh vào cùng lúc.`, cols.join(''), true);
+        n.go(tt`Xoay cả khối để khe ${N[side]} – ${N[top]} nằm ở phía trước, bên ${hand}.`, Y_OF[y]);
+        const at = cub(n.s).ep.indexOf(left ? 9 : 8), front = n.col('F') === side;
+        n.go(tt`Xoay tầng trên cho ô ${N[side]} nằm ngay trên tâm ${N[side]}.`, U_OF[((front ? 1 : left ? 2 : 0) - at + 4) % 4]);
+        n.go(front ? tt`Đưa cạnh từ mặt trước vào khe bên ${hand}.` : tt`Đưa cạnh từ mặt ${hand} vào khe phía trước.`, PUSH[(left ? 'L' : 'R') + (front ? 'F' : 'S')]);
+        out.push(middleFrom(n, cap));
+      }
+      const ok = out.filter(Boolean); return ok.length ? cheapest(ok) : null;
     };
     r = middleFrom(r);
 

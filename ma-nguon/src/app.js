@@ -51,8 +51,9 @@ const painters = new Map();
 const ro = new ResizeObserver((list) => { for (const e of list) painters.get(e.target)?.(); });
 function onSize(cv, draw) { painters.set(cv, draw); ro.observe(cv); draw(); }
 const oncePerFrame = (fn) => { let on = false; return () => { if (on) return; on = true; requestAnimationFrame(() => { on = false; fn(); }); }; };
-function paintCube(cv, state, opts) { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const ctx = fitCanvas(cv, w, h); if (opts.mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); } drawCube(ctx, w, h, state, opts); }
+function paintCube(cv, state, opts) { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; const ctx = fitCanvas(cv, w, h); if (opts.mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); } drawCube(ctx, w, h, state, { paper: paper(), ...opts }); }
 const dimBy = (mask) => (mask ? (i) => mask[i] === '0' : null);
+const dark = matchMedia('(prefers-color-scheme: dark)'), paper = () => ((document.documentElement.dataset.theme || (dark.matches ? 'dark' : 'light')) === 'dark' ? 30 : 245);
 const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - (2 - 2 * p) ** 3 / 2);
 
 /* Kéo để xoay góc nhìn; thả tay thì khối trôi thêm một chút rồi dừng. */
@@ -67,26 +68,77 @@ function dragToTurn(cv, view, draw) {
   cv.addEventListener('pointerup', (e) => { if (last && !CALM && e.timeStamp - last[2] < 60 && Math.hypot(...v) > 0.8) { const glide = () => { v = v.map((x) => x * 0.93); if (Math.hypot(...v) < 0.06) return; move(...v); run = requestAnimationFrame(glide); }; glide(); } last = null; });
   cv.addEventListener('pointercancel', () => (last = null));
   cv.addEventListener('dblclick', () => { cancelAnimationFrame(run); Object.assign(view, VIEW); draw(); });
+  return () => cancelAnimationFrame(run);
 }
 
-/* ---------- Trình phát: giữ mọi trạng thái, tiến lùi từng bước ---------- */
+/* ---------- Trình phát: giữ mọi trạng thái, tiến lùi từng bước ----------
+   guard: theo dõi cách cầm khối. Bước xoay cả khối không nằm lẫn với bước xoay lớp: tới đó trình phát dừng lại,
+   khối 3D tự xoay cho xem, và chỉ đi tiếp khi người dùng xác nhận đã cầm khối thật giống hình.
+   Nhảy bước, lùi bước hay đổi cách giải mà cách cầm khác đi thì cũng hỏi như vậy. */
+let grip = null; // cách người dùng đang cầm khối thật (màu mặt trên + màu mặt trước), null là chưa biết
 class Player {
   constructor(cv, { drag = true, zoom = 1, view = { ...VIEW } } = {}) {
-    this.cv = cv; this.view = view; this.zoom = zoom; this.states = [SOLVED]; this.masks = [null]; this.moves = []; this.i = 0; this.anim = null; this.playing = false;
+    this.cv = cv; this.view = view; this.zoom = zoom; this.states = [SOLVED]; this.masks = [null]; this.moves = []; this.i = 0; this.anim = null; this.playing = false; this.tilt = null; this.cue = 1; this.rock = 0;
     this.draw = oncePerFrame(() => this.paint());
-    if (drag) dragToTurn(cv, this.view, () => this.draw());
+    if (drag) this.halt = dragToTurn(cv, this.view, () => this.draw());
     onSize(cv, () => this.paint());
   }
   load(state, moves, { mask = null, idx = 0 } = {}) {
-    this.stop(); this.anim = null; this.moves = moves; this.states = [state]; this.masks = [mask];
+    this.stop(); this.anim = this.tilt = null; this.again = false; this.moves = moves; this.states = [state]; this.masks = [mask];
     for (const m of moves) { this.states.push(applyMove(this.states[this.states.length - 1], m)); this.masks.push(mask && applyMove(this.masks[this.masks.length - 1], m)); }
-    this.i = Math.min(idx, moves.length); this.draw(); this.changed();
+    this.i = Math.min(idx, moves.length); if (moves.length) this.face(); this.draw(); this.land();
   }
   changed() { this.onChange && this.onChange(this); }
+  /* Sang bước i. Lớp giữa (M, E, S) kéo ô tâm đi theo dù tay vẫn cầm như cũ, nên màu tâm đang nhớ phải đổi theo. */
+  at(i) { const a = Math.min(this.i, i), b = Math.max(this.i, i), sure = grip === Fix.gripOf(this.states[this.i]); this.i = i; if (this.guard && sure && !this.moves.slice(a, b).some(isRotation)) grip = Fix.gripOf(this.states[i]); }
+  /* Vừa tới một bước: bỏ qua bước xoay cả khối rồi hỏi lại cách cầm nếu nó khác lúc trước. */
+  land() {
+    clearTimeout(this.idle); this.rock = 0; this.changed(); if (this.sliding) return;
+    const i = this.i, had = this.tilt;
+    if (this.guard) while (this.i < this.moves.length && isRotation(this.moves[this.i]) && !this.quiet?.()) this.i++;
+    const ask = this.guard && this.i < this.moves.length && !this.loose?.() && Fix.gripOf(this.states[this.i]) !== grip;
+    if (!ask) this.tilt = null; else if (!had || this.i !== i || had.at !== this.i) this.lean();
+    if (this.i !== i || had !== this.tilt) this.changed();
+    this.draw(); if (!this.tilt) this.hint();
+  }
+  /* Khối 3D xoay cả khối từ cách cầm cũ sang cách cầm mới. */
+  lean() {
+    this.stop(); const to = this.states[this.i], turns = grip ? turnsBetween(grip, to) : [], base = [applyAlg(to, invAlg(turns))]; for (const m of turns) base.push(applyMove(base[base.length - 1], m));
+    const x = (this.tilt = { at: this.i, turns, base, k: 0, t: 0, ready: false }); this.face();
+    const done = () => { x.k = turns.length; x.ready = true; this.draw(); this.changed(); };
+    if (!turns.length) { setTimeout(() => this.tilt === x && done(), 500); return; }
+    navigator.vibrate?.([40, 70, 40]); let t0 = 0; const WAIT = 650, RUN = CALM ? 1 : 950, REST = 200;
+    const tick = (now) => {
+      if (this.tilt !== x || x.ready) return; t0 ||= now; const lap = WAIT + RUN + REST, t = now - t0, k = Math.floor(t / lap);
+      if (k >= turns.length) return done();
+      x.k = k; x.t = ease(Math.max(0, Math.min(1, (t - k * lap - WAIT) / RUN))); this.paint(); requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  /* Người dùng xác nhận đã cầm khối thật giống hình. */
+  held() { const x = this.tilt; if (!x?.ready) return; grip = Fix.gripOf(this.states[this.i]); this.tilt = null; const go = this.again; this.again = false; if (this.onHeld?.()) return; this.land(); if (go) this.play(); }
+  /* Mũi tên hiện dần; để yên một lúc thì lớp sắp xoay nhích thử vài lần theo đúng chiều. */
+  hint() {
+    const m = this.moves[this.i], key = (this.hinted = {}), live = () => this.hinted === key && !this.anim && !this.tilt && !this.playing; if (!m || this.quiet?.()) return;
+    if (CALM) { this.cue = 1; return; }
+    const run = (ms, put, end) => { let t0 = 0; const tick = (now) => { if (!live()) return; t0 ||= now; const p = Math.min(1, (now - t0) / ms); put(p); this.paint(); p < 1 ? requestAnimationFrame(tick) : end?.(); }; requestAnimationFrame(tick); };
+    let left = 3; const nudge = () => { if (!live() || document.hidden || !this.cv.offsetParent) return; run(1100, (p) => (this.rock = p < 1 ? 0.2 * Math.sin(Math.PI * p) ** 2 : 0), () => { if (--left) this.idle = setTimeout(nudge, 2600); }); };
+    const from = this.cue; run(from < 1 ? 220 : 1, (p) => (this.cue = from + (1 - from) * p), () => { this.idle = setTimeout(nudge, 1500); });
+  }
+  /* Đưa góc nhìn về đúng hướng người dùng đang cầm khối. */
+  off() { const v = this.view, y = ((((v.yaw - VIEW.yaw + 180) % 360) + 360) % 360) - 180; return [y, v.pitch - VIEW.pitch]; }
+  face() {
+    const [y, p] = this.off(), v = this.view; if (Math.abs(y) + Math.abs(p) < 0.5) return; this.halt?.(); if (CALM) { Object.assign(v, VIEW); return this.draw(); }
+    let t0 = 0, last = null; const tick = (now) => { t0 ||= now; const q = Math.min(1, (now - t0) / 380), e = 1 - ease(q); if (last && (v.yaw !== last[0] || v.pitch !== last[1])) return; v.yaw = VIEW.yaw + y * e; v.pitch = VIEW.pitch + p * e; last = [v.yaw, v.pitch]; this.draw(); if (q < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
   paint() {
+    const x = this.tilt, [dy, dp] = this.off(), away = Math.abs(dy) + Math.abs(dp) > 14; if (this.away !== away) { this.away = away; this.onAway?.(away); }
+    if (x) { const k = Math.min(x.k, x.turns.length), on = k < x.turns.length; this.ghosted = false; return paintCube(this.cv, x.base[k], { ...this.view, zoom: this.zoom * 0.9, turn: on && { move: x.turns[k], t: x.t }, arrow: on && x.turns[k], names: !on && { 4: tr('TRÊN'), 22: tr('TRƯỚC') } }); }
     const a = this.anim, k = a ? a.k : this.i;
     const mark = this.marks?.(k), ghost = this.canGhost && (store.ghost || this.needGhost?.() || (mark && !a && !this.playing && this.hidden(mark)));
-    this.ghosted = ghost; paintCube(this.cv, this.states[k], { ...this.view, zoom: this.zoom * (ghost ? 0.72 : 1), dim: dimBy(this.masks[k]), mark, ghost, turn: a && { move: this.moves[k], t: a.t }, arrow: !a && !this.playing && !this.quiet?.() && this.moves[k] });
+    const arrow = !a && !this.playing && !this.quiet?.() && this.moves[k], cue = a ? (this.playing ? Math.min(1, 4 * a.t, 4 * (1 - a.t)) : 1 - a.t) : arrow ? this.cue : 0;
+    this.ghosted = ghost; paintCube(this.cv, this.states[k], { ...this.view, zoom: this.zoom * (ghost ? 0.72 : 0.94), dim: dimBy(this.masks[k]), mark, ghost, cue, turn: a ? { move: this.moves[k], t: a.t } : arrow && this.rock ? { move: arrow, t: this.rock } : null, arrow });
   }
   /* Viên được đánh dấu có nằm khuất hẳn phía sau không? Nếu có thì hiện luôn các mặt khuất. */
   hidden(mark) {
@@ -97,36 +149,57 @@ class Player {
   pickable(onPick) {
     let at = null; const cv = this.cv;
     cv.addEventListener('pointerdown', (e) => (at = [e.clientX, e.clientY]));
-    cv.addEventListener('pointerup', (e) => { if (!at || Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 7) return; const r = cv.getBoundingClientRect(), i = hitCube(r.width, r.height, { ...this.view, zoom: this.zoom * (this.ghosted ? 0.72 : 1), ghost: this.ghosted }, e.clientX - r.left, e.clientY - r.top); if (i >= 0) onPick(i); });
+    cv.addEventListener('pointerup', (e) => { if (!at || Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 7) return; const r = cv.getBoundingClientRect(), i = hitCube(r.width, r.height, { ...this.view, zoom: this.zoom * (this.ghosted ? 0.72 : 0.94), ghost: this.ghosted }, e.clientX - r.left, e.clientY - r.top); if (i >= 0) onPick(i); });
   }
+  /* Bước xoay lớp gần nhất phía trước bước i, -1 nếu không có. */
+  before(i) { let k = i - 1; while (this.guard && k >= 0 && isRotation(this.moves[k])) k--; return k; }
   step(d) {
     if (this.anim) this.finish();
-    const k = d > 0 ? this.i : this.i - 1;
+    if (this.tilt && d > 0) return Promise.resolve(false); // phải xác nhận cách cầm trước
+    const k = d > 0 ? this.i : this.before(this.i);
     if (k < 0 || k >= this.moves.length) return Promise.resolve(false);
-    this.i += d;
+    if (d < 0 && (this.tilt || k !== this.i - 1)) { this.go(k); return Promise.resolve(true); } // lùi qua lần xoay cả khối
+    this.at(this.i + d); this.face(); this.rock = 0; clearTimeout(this.idle);
     const half = this.moves[k].endsWith('2') ? 1.35 : 1, dur = CALM ? 0 : (half * 620) / store.rate;
     return new Promise((ok) => {
-      const a = (this.anim = { k, t: d > 0 ? 0 : 1, ok }); let t0 = 0; this.changed();
+      const a = (this.anim = { k, t: d > 0 ? 0 : 1, ok, d }); let t0 = 0; this.changed();
       const tick = (now) => {
         if (this.anim !== a) return; t0 ||= now;
         const p = dur ? Math.min(1, (now - t0) / dur) : 1; a.t = d > 0 ? ease(p) : 1 - ease(p);
-        if (p >= 1) { this.anim = null; this.paint(); ok(true); } else { this.paint(); requestAnimationFrame(tick); }
+        if (p >= 1) this.finish(); else { this.paint(); requestAnimationFrame(tick); }
       };
       requestAnimationFrame(tick);
     });
   }
-  finish() { const a = this.anim; this.anim = null; a.ok(true); this.draw(); }
-  go(i) { this.stop(); if (this.anim) this.finish(); this.i = Math.max(0, Math.min(this.moves.length, i)); this.draw(); this.changed(); }
+  finish() { const a = this.anim; this.anim = null; this.cue = a.d > 0 && !CALM ? 0 : 1; a.ok(true); this.land(); }
+  /* asIs: khối thật vốn đã ở bước i, không phải vừa được xoay tới đó. */
+  go(i, asIs) { this.stop(); if (this.anim) { const a = this.anim; this.anim = null; a.ok(true); } const k = Math.max(0, Math.min(this.moves.length, i)); if (asIs) this.i = k; else this.at(k); this.cue = 1; if (!this.sliding) this.face(); this.draw(); this.land(); }
+  /* Kéo thanh trượt: chỉ xem lướt, thả tay mới hỏi cách cầm. */
+  slide(i, end) { this.sliding = !end; if (!end) this.tilt = null; this.go(i); }
   async play() {
     if (this.playing) return this.stop();
-    if (this.i >= this.moves.length) this.go(0);
+    if (this.tilt) return;
+    if (this.i >= this.moves.length) { this.go(0); if (this.tilt) { this.again = true; return; } }
     const until = this.stopAt && this.stopAt() > this.i ? this.stopAt() : this.moves.length;
     const run = (this.run = {}); this.playing = true; this.changed();
-    while (this.run === run && this.i < until) { await this.step(1); if (this.run !== run) return; await new Promise((r) => setTimeout(r, 240 / store.rate)); }
+    while (this.run === run && this.i < until) { await this.step(1); if (this.run !== run) { if (this.tilt) this.again = this.i < until; return; } await new Promise((r) => setTimeout(r, 240 / store.rate)); }
     if (this.run === run) this.stop();
   }
-  stop() { this.run = null; if (this.playing) { this.playing = false; this.draw(); this.changed(); } }
+  stop() { this.run = null; if (this.playing) { this.playing = false; this.cue = 1; this.draw(); this.changed(); if (!this.anim && !this.tilt) this.hint(); } }
 }
+/* Các lần xoay cả khối đưa cách cầm g (hai màu) thành cách cầm của khối s. */
+const HOLDS = {}; for (const p of ['', 'x', "x'", 'x2', 'z', "z'"]) for (const y of ['', 'y', "y'", 'y2']) { const s = applyAlg(SOLVED, `${p} ${y}`); HOLDS[Fix.gripOf(s)] ||= s; }
+const turnsBetween = (g, s) => parseAlg(Wish.hold(HOLDS[g], s));
+/* Nói bằng màu: mặt nào đi về đâu. g là cách cầm trước khi xoay. */
+function tellTurn(turns, g) {
+  if (turns.length !== 1) { const t = applyAlg(HOLDS[g], turns); return tt`Mặt ${COLOR[t[4]]} ở trên, mặt ${COLOR[t[22]]} ở phía trước.`; }
+  const s = HOLDS[g], c = (f) => COLOR[s[FACES.indexOf(f) * 9 + 4]];
+  return { y: () => tt`Đưa mặt ${c('R')} từ bên phải ra phía trước.`, "y'": () => tt`Đưa mặt ${c('L')} từ bên trái ra phía trước.`, y2: () => tt`Quay mặt ${c('B')} từ phía sau ra phía trước.`,
+    x: () => tt`Lật mặt ${c('F')} từ phía trước lên trên.`, "x'": () => tt`Lật mặt ${c('U')} từ trên xuống phía trước.`, x2: () => tt`Lật úp khối: mặt ${c('D')} lên trên, mặt ${c('B')} ra trước.`,
+    z: () => tt`Nghiêng khối cho mặt ${c('L')} từ bên trái lên trên.`, "z'": () => tt`Nghiêng khối cho mặt ${c('R')} từ bên phải lên trên.`, z2: () => tt`Lật úp khối: mặt ${c('D')} lên trên, mặt ${c('F')} vẫn ở trước.` }[turns[0]]();
+}
+/* Số thứ tự chỉ tính những lần xoay lớp. */
+const stepNo = (p, k = p.i) => tt`Bước ${Fix.layers(p.moves.slice(0, k)) + 1}/${Fix.layers(p.moves)}`;
 
 /* ---------- Sân khấu 3D và thanh điều khiển ----------
    Thanh điều khiển có ba dáng: run (nút phát), end (đi tiếp, vẫn lùi lại được), ask (chỉ một nút chính). */
@@ -140,21 +213,25 @@ const small = matchMedia('(max-width: 900px)');
 const dockSize = new ResizeObserver(() => fitDock());
 function fitDock() { const d = [...document.querySelectorAll('.dock')].find((x) => x.offsetHeight); document.body.style.setProperty('--dock', d && small.matches ? d.offsetHeight + 'px' : '0px'); }
 function buildStage(host, id, view) {
-  host.innerHTML = `<div class="cv"><canvas id="${id}Cv" aria-label="Khối 3D, kéo để xoay góc nhìn"></canvas></div>
+  host.innerHTML = `<div class="cv"><canvas id="${id}Cv" aria-label="Khối 3D, kéo để xoay góc nhìn"></canvas><div class="grip" id="${id}Grip" hidden><span>Trên <i></i></span><span>Trước <i></i></span></div><button class="face0" id="${id}Face" hidden>Về góc đang cầm</button></div>
     <div><div class="now" id="${id}Now" aria-live="polite"><b id="${id}M"></b><span><span id="${id}D"></span><small id="${id}N"></small></span></div><div class="algline" id="${id}A"></div></div>
     <div class="dock" id="${id}Dock" hidden><input type="range" class="scrub" id="${id}Bar" min="0" value="0" aria-label="Bước đang xem"><div class="ctl"><button class="ib speed" id="${id}Rate" aria-label="Tốc độ" title="Tốc độ"></button><button class="ib pv" id="${id}Prev" aria-label="Lùi một bước" title="Lùi một bước">${icon('prev')}</button><button class="ib play" id="${id}Play"></button><button class="ib next" id="${id}Next" aria-label="Tiến một bước" title="Tiến một bước">${icon('next')}</button><button class="ib hide" id="${id}Ghost" aria-label="Hiện mặt khuất" title="Hiện mặt khuất">${icon('hide')}</button><button class="btn big" id="${id}Go"></button></div><button class="txt alt" id="${id}Alt" hidden></button></div>`;
   const p = new Player($(id + 'Cv'), { view }), dock = $(id + 'Dock'); p.canGhost = true; dockSize.observe(dock);
+  $(id + 'Face').onclick = () => p.face(); p.onAway = (on) => ($(id + 'Face').hidden = !on);
   $(id + 'Prev').onclick = () => { p.stop(); p.step(-1); }; $(id + 'Next').onclick = () => { p.stop(); p.step(1); };
-  $(id + 'Play').onclick = () => p.play(); $(id + 'Bar').oninput = (e) => p.go(+e.target.value);
+  $(id + 'Play').onclick = () => p.play(); $(id + 'Bar').oninput = (e) => p.slide(+e.target.value); $(id + 'Bar').onchange = (e) => p.slide(+e.target.value, true);
   $(id + 'Rate').onclick = () => { store.rate = RATES[(RATES.indexOf(store.rate) + 1) % RATES.length]; save(); p.changed(); };
   $(id + 'Ghost').onclick = () => { store.ghost = !store.ghost; save(); p.changed(); p.draw(); };
   /* kind: 'run' | 'end' | 'ask' | '' (ẩn); go và alt: [chữ, việc, nút xám] */
   p.dock = (kind, go, alt) => {
+    const x = p.tilt; host.classList.toggle('tilt', !!x); if (x) { kind = 'ask'; go = [x.turns.length ? tt`Đã xoay, giống hình rồi` : tt`Đã cầm giống hình`, () => p.held()]; alt = x.turns.length ? [tt`Xem lại cách xoay`, () => p.lean()] : null; }
     const held = dock.contains(document.activeElement); dock.hidden = !kind; dock.className = 'dock ' + kind;
     for (const [b, x] of [[$(id + 'Go'), kind === 'run' ? null : go], [$(id + 'Alt'), alt]]) { b.hidden = !x; if (x) { b.textContent = x[0]; b.onclick = x[1]; } }
-    $(id + 'Go').classList.toggle('soft', !!go?.[2]); if (held && kind && !document.activeElement?.offsetHeight) (go ? $(id + 'Go') : $(id + 'Play')).focus({ preventScroll: true });
+    $(id + 'Go').classList.toggle('soft', !!go?.[2]); if (x) { $(id + 'Go').disabled = !x.ready; $(id + 'Alt').disabled = !x.ready; dock.dataset.tilt = 1; } else if (dock.dataset.tilt) { delete dock.dataset.tilt; $(id + 'Go').disabled = $(id + 'Alt').disabled = false; } if (held && kind && !document.activeElement?.offsetHeight) (go ? $(id + 'Go') : $(id + 'Play')).focus({ preventScroll: true });
   };
   p.ui = (note, title) => {
+    const x = p.tilt, chip = $(id + 'Grip'), st = p.states[p.i]; chip.hidden = !p.guard || !p.moves.length; if (!chip.hidden) { const [a, b] = chip.querySelectorAll('i'); a.style.background = PAINT[st[4]]; b.style.background = PAINT[st[22]]; chip.setAttribute('aria-label', tt`Mặt ${COLOR[st[4]]} ở trên, mặt ${COLOR[st[22]]} ở phía trước`); }
+    if (x) { title = x.turns.length ? tt`Xoay cả khối` : tt`Cầm khối giống hình`; note = x.turns.length ? tellTurn(x.turns, grip) + ' ' + tt`Không vặn lớp nào.` : tt`Mặt ${COLOR[st[4]]} ở trên, mặt ${COLOR[st[22]]} ở phía trước.`; }
     const m = p.moves[p.i], end = p.i >= p.moves.length, solo = end || !!title;
     $(id + 'M').textContent = solo ? '' : m; $(id + 'M').hidden = solo; $(id + 'Now').classList.toggle('solo', solo);
     $(id + 'D').textContent = title ? title : end ? tr(p.moves.length ? p.endText || 'Xong' : p.idleText || '') : describeMove(m);
@@ -162,7 +239,7 @@ function buildStage(host, id, view) {
     const bar = $(id + 'Bar'); bar.max = p.moves.length; bar.value = p.i; bar.style.setProperty('--p', p.moves.length ? `${(p.i / p.moves.length) * 100}%` : '0%');
     $(id + 'Play').innerHTML = icon(p.playing ? 'pause' : 'play'); $(id + 'Play').setAttribute('aria-label', p.playing ? tr('Dừng') : tr('Phát'));
     $(id + 'Rate').textContent = `${store.rate}×`; $(id + 'Ghost').setAttribute('aria-pressed', store.ghost);
-    $(id + 'Prev').disabled = p.i === 0; $(id + 'Next').disabled = end;
+    $(id + 'Prev').disabled = p.before(p.i) < 0; $(id + 'Next').disabled = end;
   };
   return p;
 }
@@ -254,7 +331,7 @@ function setGuide(grip, turn, face) {
 function guideTick(now) {
   if ($('v-scan').hidden) return;
   const t = guide.turn && !CALM ? (now - guide.t0) % 3200 : 0, go = guide.turn && t > 900, p = go ? Math.min(1, (t - 900) / 1100) : 0, key = `${p}${mirrored()}${$('holdCv').clientWidth}`;
-  if (key !== guide.shown) { guide.shown = key; paintCube($('holdCv'), guide.state, { yaw: -24, pitch: 24, dim: dimBy(guide.mask), shadow: false, zoom: 1.08, mirror: mirrored(), mark: guide.turn ? (i) => (i % 9 === 4 && guide.state[i] === guide.face ? PINK : null) : null, turn: go && { move: guide.turn, t: ease(p) }, arrow: !go && guide.turn }); }
+  if (key !== guide.shown) { guide.shown = key; paintCube($('holdCv'), guide.state, { yaw: -24, pitch: 24, dim: dimBy(guide.mask), shadow: false, zoom: 0.94, mirror: mirrored(), mark: guide.turn ? (i) => (i % 9 === 4 && guide.state[i] === guide.face ? PINK : null) : null, turn: go && { move: guide.turn, t: ease(p) }, arrow: !go && guide.turn }); }
   if (guide.turn && !CALM) guide.raf = requestAnimationFrame(guideTick);
 }
 async function camStart() {
@@ -340,7 +417,7 @@ function drawTurnArrow(ctx, n, turn, now, mir) {
   ctx.save(); ctx.translate(n / 2 + dx * slide, n / 2 + dy * slide); ctx.rotate(Math.atan2(dy, dx));
   const L = n * 0.27, w = n * 0.045, h = n * 0.115;
   ctx.beginPath(); ctx.moveTo(-L, -w); ctx.lineTo(L - h, -w); ctx.lineTo(L - h, -h); ctx.lineTo(L, 0); ctx.lineTo(L - h, h); ctx.lineTo(L - h, w); ctx.lineTo(-L, w); ctx.closePath();
-  ctx.lineJoin = 'round'; ctx.lineWidth = n * 0.03; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke(); ctx.lineWidth = n * 0.012; ctx.strokeStyle = ctx.fillStyle = '#fff'; ctx.stroke(); ctx.fill();
+  ctx.lineJoin = 'round'; ctx.lineWidth = n * 0.032; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.lineWidth = n * 0.008; ctx.strokeStyle = ctx.fillStyle = `rgb(${WHOLE})`; ctx.stroke(); ctx.fill();
   if (half) { ctx.rotate(-Math.atan2(dy, dx)); ctx.fillStyle = '#1d1d1f'; ctx.font = `600 ${n * 0.046}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; if (dy) { ctx.rotate(-Math.PI / 2); } ctx.fillText(tt`Nửa vòng`, dy ? -dy * -n * 0.03 : 0, 0); }
   ctx.restore();
 }
@@ -473,7 +550,7 @@ const upright = (s) => applyAlg(s, Wish.hold(s, SOLVED)); // cầm trắng ở t
 function drawModes() {
   document.querySelectorAll('.mode').forEach((box) => box.replaceChildren(...Object.keys(MODES).map((k) => { const b = el('button', { textContent: tr(MODES[k]), onclick: () => switchMode(k) }); b.setAttribute('aria-pressed', store.mode === k); return b; })));
 }
-function openCube(state) { store.origin = upright(state); wish.log = []; enter(store.mode, store.origin); }
+function openCube(state) { grip = null; store.origin = upright(state); wish.log = []; enter(store.mode, store.origin); }
 function enter(mode, state) { store.mode = mode; save(); drawModes(); if (mode === 'wish') openWish(state); else openSolve(state); }
 /* Trạng thái đang hiện trên khối 3D. */
 const onScreen = () => (!$('v-wish').hidden ? (wish.phase === 'try' ? wish.cube : wp.states[wp.i]) : sol.plan ? sol.cube : sp.states[sp.i]);
@@ -487,7 +564,7 @@ function switchMode(k) {
    Người mới: đánh giá sáu mặt, chọn mặt bắt đầu, rồi làm từng việc có giải thích.
    Chuyên gia: chỉ một dãy bước xoay ngắn nhất tìm được. */
 const view3d = { ...VIEW }; // hai sân khấu dùng chung góc nhìn nên đổi cách giải mà khối không nhảy
-const sp = buildStage($('solveStage'), 'sv', view3d);
+const sp = buildStage($('solveStage'), 'sv', view3d); sp.guard = true;
 const FACE_FRONT = { F: '', R: 'y', B: 'y2', L: "y'", U: "x'", D: 'x' };
 const sol = { cube: null, faces: null, short: null, stages: [], flat: [], tasks: [], t: 0, plan: true };
 const turnsOf = (moves) => moves.filter((m) => !isRotation(m)).length;
@@ -507,8 +584,8 @@ function showSolve(resume = store.idx > 0) {
 }
 /* Trải các chặng thành một dãy bước, nhớ mỗi bước thuộc việc nào. */
 function setFlow(stages) {
-  sol.stages = stages; sol.flat = []; sol.tasks = [];
-  stages.forEach((s, si) => s.tasks.forEach((t, ti) => { const a = sol.flat.length; t.parts.forEach((g) => g.moves.forEach((m) => sol.flat.push({ m, s, g, t }))); sol.tasks.push({ ...t, s, si, ti, a, b: sol.flat.length }); }));
+  sol.stages = stages; sol.flat = []; sol.tasks = []; let n = 0; // n: số thứ tự, không tính những lần xoay cả khối
+  stages.forEach((s, si) => s.tasks.forEach((t, ti) => { const a = sol.flat.length; t.parts.forEach((g) => g.moves.forEach((m) => sol.flat.push({ m, s, g, t, n: isRotation(m) ? n : ++n }))); sol.tasks.push({ ...t, s, si, ti, a, b: sol.flat.length }); }));
 }
 
 /* ---------- Chuyên gia ---------- */
@@ -598,10 +675,14 @@ function drawTask() {
     }));
     $('gCheck').textContent = t.ti === stageTasks.length - 1 ? t.s.check : '';
   }
-  sol.tiles.forEach(([b, i]) => { const on = i === sp.i && !end; if (on && !b.classList.contains('on')) follow(b); b.classList.toggle('on', on); b.classList.toggle('past', i < sp.i); });
-  $('gCheck').hidden = !end || !$('gCheck').textContent;
+  const here = cur(sp); sol.tiles.forEach(([b, i]) => { const on = i === here && (!end || !!sp.tilt); if (on && !b.classList.contains('on')) follow(b); b.classList.toggle('on', on); b.classList.toggle('past', i < here); });
+  $('gCheck').hidden = !end || !!sp.tilt || !$('gCheck').textContent;
 }
+/* Bước đang sáng trong dải ảnh: khi đang hỏi cách cầm thì đó là bước xoay cả khối vừa qua. */
+const cur = (p) => (p.tilt && p.i && isRotation(p.moves[p.i - 1]) ? p.i - 1 : p.i);
 function nextTask() { goTask(sol.t + 1); toTop(); }
+/* Việc chỉ có xoay cả khối thì xác nhận xong là sang việc sau luôn. */
+sp.onHeld = () => { if (store.mode === 'new' && !sol.plan && sp.quiet() && task().parts.every((g) => g.moves.every(isRotation))) { nextTask(); return true; } };
 
 /* Ô của viên mang đúng bộ màu này, và ô của chỗ nó phải về, trong một trạng thái bất kì. */
 const PIECES = [...CORNER_FAC, ...EDGE_FAC], bag = (a) => [...a].sort().join('');
@@ -624,22 +705,22 @@ sp.stopAt = () => (store.mode === 'new' && !sol.plan && task() ? task().b : sp.m
 sp.quiet = () => store.mode === 'new' && !sol.plan && task() && sp.i === task().b; // hết việc thì chưa chỉ sang bước của việc sau
 sp.onChange = () => {
   if (!sp.moves.length) return sp.ui('');
-  store.idx = sp.i; save(); markSheet(); const all = sp.i >= sp.moves.length, fresh = [tt`Quét khối khác`, newScan];
-  if (store.mode === 'pro') { sp.dock(all ? 'end' : 'run', fresh); sp.ui(all ? '' : tt`Bước ${sp.i + 1}/${sp.moves.length}`); return markPro(); }
+  store.idx = sp.i; save(); markSheet(); const all = sp.i >= sp.moves.length, fresh = [tt`Quét khối khác`, newScan], odd = [tt`Khối của mình khác hình`, openFix];
+  if (store.mode === 'pro') { sp.dock(all ? 'end' : 'run', fresh, all ? odd : null); sp.ui(all ? '' : stepNo(sp)); return markPro(); }
   if (sp.i < task().a || sp.i > task().b) { const k = sol.tasks.findIndex((t) => sp.i >= t.a && sp.i < t.b); sol.t = k < 0 ? sol.tasks.length - 1 : k; }
-  const t = task(), rest = sp.quiet() && !all; let note = tt`Bước ${sp.i + 1}/${sp.moves.length}`;
+  const t = task(), rest = sp.quiet() && !all; let note = stepNo(sp);
   if (sp.quiet()) note = rest ? tt`Khối thật giống hình này thì sang việc tiếp` : '';
   else if (t.piece && sp.i < t.b) {
     const a = trace(sp.states[sp.i], t.piece).at, b = trace(sp.states[sp.i + 1], t.piece).at;
     note += a === b ? tt`. Viên khung hồng đứng yên` : tt`. Viên khung hồng sang ${placeOf(b)}`;
   }
-  sp.dock(sp.quiet() || all ? 'end' : 'run', all ? fresh : [tt`Việc tiếp theo`, nextTask]); sp.ui(note, rest ? tt`Xong việc này` : ''); drawTask();
+  sp.dock(sp.quiet() || all ? 'end' : 'run', all ? fresh : [tt`Việc tiếp theo`, nextTask], sp.quiet() || all ? odd : null); sp.ui(note, rest ? tt`Xong việc này` : ''); drawTask();
 };
 
 /* ---------- Ảnh từng bước ---------- */
 function tile(k) {
-  const cv = el('canvas'), m = sol.flat[k].m, b = el('button', { className: 'tile', onclick: () => sp.go(k) }, lazy(cv, () => sp.moves[k] && paintCube(cv, sp.states[k], { arrow: sp.moves[k], shadow: false })), txt('b', m), tt`Bước ${k + 1}`);
-  b.setAttribute('aria-label', tt`Bước ${k + 1}: ${m}, ${describeMove(m)}`); return b;
+  const cv = el('canvas'), { m, n } = sol.flat[k], whole = isRotation(m), b = el('button', { className: whole ? 'tile whole' : 'tile', onclick: () => sp.go(k) }, lazy(cv, () => sp.moves[k] && paintCube(cv, sp.states[k], { arrow: sp.moves[k], shadow: false, zoom: 0.92 })), txt('b', whole ? tt`Cả khối` : m), whole ? tt`Đổi cách cầm` : tt`Bước ${n}`);
+  b.setAttribute('aria-label', whole ? describeMove(m) : tt`Bước ${n}: ${m}, ${describeMove(m)}`); return b;
 }
 let sheetTiles = [];
 $('allPics').ontoggle = () => {
@@ -648,7 +729,7 @@ $('allPics').ontoggle = () => {
   $('steps').replaceChildren(...sol.stages.map((s) => { const box = el('div', { className: 'tiles' }); for (let n = partsOf(s).reduce((t, g) => t + g.moves.length, 0); n; n--) { const b = tile(k++); sheetTiles.push(b); box.append(b); } return el('div', { className: 'grp' }, txt('p', s.title), box); }));
   markSheet();
 };
-const markSheet = () => sheetTiles.forEach((b, k) => { b.classList.toggle('on', k === sp.i); b.classList.toggle('past', k < sp.i); });
+const markSheet = () => sheetTiles.forEach((b, k) => { b.classList.toggle('on', k === cur(sp)); b.classList.toggle('past', k < cur(sp)); });
 
 /* ---------- Xuất ảnh ---------- */
 async function saveFile(name, blob) {
@@ -665,8 +746,8 @@ const toBlob = (cv) => new Promise((ok) => cv.toBlob(ok, 'image/png'));
 function wrap(ctx, text, max) { const out = []; let line = ''; for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; } out.push(line); return out; }
 function stepImage(k) {
   const W = 640, H = 760, cv = el('canvas', { width: W, height: H }), c = cv.getContext('2d'), x = sol.flat[k];
-  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.save(); c.translate(0, 70); drawCube(c, W, 520, sp.states[k], { arrow: x && x.m, shadow: false, zoom: 1.1 }); c.restore();
-  c.fillStyle = '#1d1d1f'; c.textBaseline = 'alphabetic'; c.font = `600 24px ${FONT}`; c.fillText(x ? x.s.title : tt`Hoàn thành`, 32, 50); c.textAlign = 'right'; c.fillText(x ? tt`Bước ${k + 1}/${sol.flat.length}` : '', W - 32, 50); c.textAlign = 'left';
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.save(); c.translate(0, 70); drawCube(c, W, 520, sp.states[k], { arrow: x && x.m, shadow: false, zoom: 0.96, paper: 255 }); c.restore();
+  c.fillStyle = '#1d1d1f'; c.textBaseline = 'alphabetic'; c.font = `600 24px ${FONT}`; c.fillText(x ? x.s.title : tt`Hoàn thành`, 32, 50); c.textAlign = 'right'; c.fillText(!x ? '' : isRotation(x.m) ? tt`Xoay cả khối` : tt`Bước ${x.n}/${turnsOf(sol.flat.map((y) => y.m))}`, W - 32, 50); c.textAlign = 'left';
   if (x) { c.font = `600 72px ${FONT}`; c.fillText(x.m, 32, 690); const w = c.measureText(x.m).width; c.font = `600 25px ${FONT}`; wrap(c, describeMove(x.m), W - 90 - w).forEach((l, i) => c.fillText(l, 58 + w, 660 + i * 32)); }
   return cv;
 }
@@ -680,10 +761,10 @@ function sheetImage() {
   c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#1d1d1f'; c.font = `600 34px ${FONT}`; c.fillText(store.mode === 'pro' ? tt`Lời giải Rubik ngắn nhất` : tt`Lời giải Rubik từng bước, bắt đầu từ mặt ${COLOR[store.start]}`, pad, 58);
   c.font = `400 18px ${FONT}`; c.fillText(tt`${turnsOf(sol.flat.map((x) => x.m))} lần xoay. Cầm khối với mặt trắng ở trên, mặt xanh lá phía trước. Mỗi ảnh là khối trước khi xoay.`, pad, 90);
   let y = head, k = 0;
-  const cell = (n, img, a, b) => { const x = pad + (n % cols) * tw, yy = y + Math.floor(n / cols) * th; c.save(); c.translate(x, yy); drawCube(c, tw, 140, sp.states[img], { arrow: sp.moves[img], shadow: false, zoom: 1.12 }); c.fillStyle = '#1d1d1f'; c.textAlign = 'center'; c.font = `600 24px ${FONT}`; c.fillText(a, tw / 2, 162); c.font = `400 14px ${FONT}`; c.fillText(b, tw / 2, 181); c.restore(); };
+  const cell = (n, img, a, b) => { const x = pad + (n % cols) * tw, yy = y + Math.floor(n / cols) * th; c.save(); c.translate(x, yy); drawCube(c, tw, 140, sp.states[img], { arrow: sp.moves[img], shadow: false, zoom: 0.94, paper: 255 }); c.fillStyle = '#1d1d1f'; c.textAlign = 'center'; c.font = `600 24px ${FONT}`; c.fillText(a, tw / 2, 162); c.font = `400 14px ${FONT}`; c.fillText(b, tw / 2, 181); c.restore(); };
   st.forEach((s, si) => {
     c.fillStyle = '#f5f5f7'; c.fillRect(pad, y + 8, W - 2 * pad, 38); c.fillStyle = '#1d1d1f'; c.font = `600 20px ${FONT}`; c.fillText(s.title, pad + 14, y + 34); y += sh;
-    let n = 0; for (const g of partsOf(s)) for (const m of g.moves) { cell(n++, k, m, tt`Bước ${k + 1}`); k++; }
+    let n = 0; for (const g of partsOf(s)) for (const m of g.moves) { cell(n++, k, m, isRotation(m) ? tt`Xoay cả khối` : tt`Bước ${sol.flat[k].n}`); k++; }
     if (si === st.length - 1) cell(n, k, tr('Xong'), '');
     y += rows[si] * th;
   });
@@ -714,7 +795,7 @@ $('zip').onclick = () => busy($('zip'), async (say) => {
    Chọn ô và chỗ đến -> hướng dẫn xoay -> khối cập nhật, chọn ô tiếp theo -> ... -> xong cả khối.
    Lượt nào cũng xoay lại được để tự làm lại. log: các lượt đã làm, mỗi lượt nhớ khối trước khi chuyển.
    ==================================================================== */
-const wp = buildStage($('wishStage'), 'ws', view3d); wp.watch = [PINK, WHITE];
+const wp = buildStage($('wishStage'), 'ws', view3d); wp.guard = true; wp.loose = () => wish.phase === 'try'; wp.watch = [PINK, WHITE];
 const wish = { cube: null, from: null, to: null, plan: null, way: 0, phase: 'pick', open: [], back: null, log: [] };
 const FACE_NAME = { U: ['mặt trên', 'lớp trên'], D: ['mặt dưới', 'lớp dưới'], R: ['mặt phải', 'lớp bên phải'], L: ['mặt trái', 'lớp bên trái'], F: ['mặt trước', 'lớp trước'], B: ['mặt sau', 'lớp sau'] };
 /* Tên chỗ của một ô theo góc nhìn của người đang cầm khối. */
@@ -810,6 +891,8 @@ function stepsOf(w) {
     return { a, moves: p.moves, note, hint };
   });
 }
+/* Vào thẳng giữa dãy bước khi trở lại chỗ đang làm dở. */
+const startAt = () => { const k = wish.start || 0; wish.start = 0; return k; };
 function drawGuide() {
   const w = way(), steps = stepsOf(w), { plan } = wish;
   $('wTitle').textContent = tt`Đưa ô ${colourAt(wish.from)} tới ${spot(wish.to)}`;
@@ -819,11 +902,11 @@ function drawGuide() {
   wish.tiles = []; $('wSteps').replaceChildren(...groups.map(([note, s]) => { const t = s.moves.map((m, j) => wishTile(s.a + j, m)); wish.tiles.push(...t); return el('div', { className: 'grp' }, ...(note ? [txt('p', note)] : []), el('div', { className: 'tiles' }, ...t)); }));
   $('wTips').replaceChildren(...adviceFor(w).map((x) => el('p', {}, txt('b', x[0]), ' ' + x[1])));
   $('wHome').hidden = plan.home === wish.to || plan.home === wish.from; $('wWholeBox').hidden = isSolved(wishAfter());
-  wp.endText = tt`Ô đã tới chỗ bạn chọn`; wp.load(wish.cube, w.moves, {}); if ($('wWholeBox').open) studyWhole();
+  wp.endText = tt`Ô đã tới chỗ bạn chọn`; wp.load(wish.cube, w.moves, { idx: startAt() }); if ($('wWholeBox').open) studyWhole();
 }
 function wishTile(k, m) {
   const cv = el('canvas'), moves = way().moves, state = applyAlg(wish.cube, moves.slice(0, k)), at = trackOf(wish.from, moves, k), to = wish.to;
-  return el('button', { className: 'tile', onclick: () => wp.go(k) }, lazy(cv, () => paintCube(cv, state, { arrow: m, shadow: false, mark: (i) => (i === at ? PINK : i === to ? WHITE : null) })), txt('b', m), describeMove(m));
+  return el('button', { className: 'tile', onclick: () => wp.go(k) }, lazy(cv, () => paintCube(cv, state, { arrow: m, shadow: false, zoom: 0.92, mark: (i) => (i === at ? PINK : i === to ? WHITE : null) })), txt('b', m), describeMove(m));
 }
 /* Góp ý: nghĩ thế nào cho nhanh, chỗ chọn có phải chỗ đúng không, và cái giá phải trả. */
 function adviceFor(w) {
@@ -894,11 +977,11 @@ function takeBack(again) {
   wish.open = way().parts.map(() => 0); wish.checked = false; saveWish(); phase('try');
 }
 function drawBack() {
-  const { moves, kind, hold } = wish.back, all = kind === 'origin', n = turnsOf(moves);
-  $('wUndoT').textContent = all ? tt`Về lúc vừa quét.` : tt`Về trước lượt này.`;
-  $('wUndoP').textContent = tt`Làm lần lượt ${n} lần xoay này trên khối thật.` + (hold ? ' ' + tt`Bước đầu chỉ là xoay cả khối để cầm mặt trắng ở trên, mặt xanh lá phía trước.` : '');
+  const { moves, kind, hold, no } = wish.back, all = kind === 'origin', n = turnsOf(moves);
+  $('wUndoT').textContent = kind === 'fix' ? tt`Gỡ chỗ nhầm.` : all ? tt`Về lúc vừa quét.` : tt`Về trước lượt này.`;
+  $('wUndoP').textContent = kind === 'fix' ? tt`Làm ${n} lần xoay này để khối về lúc trước chỗ nhầm, rồi làm tiếp từ bước ${no}.` : tt`Làm lần lượt ${n} lần xoay này trên khối thật.` + (hold ? ' ' + tt`Bước đầu chỉ là xoay cả khối để cầm mặt trắng ở trên, mặt xanh lá phía trước.` : '');
   $('wUndoA').replaceChildren(...moves.map((m, k) => el('button', { textContent: m, onclick: () => wp.go(k) })));
-  wp.endText = tt`Khối đã trở lại như cũ`; wp.load(wish.back.start, moves, {});
+  wp.endText = kind === 'fix' ? tt`Đã gỡ xong chỗ nhầm` : tt`Khối đã trở lại như cũ`; wp.load(wish.back.start, moves, { idx: startAt() });
 }
 async function rewindAll() {
   const inWish = !$('v-wish').hidden, now = onScreen(), to = store.origin, ps = inWish ? wish.phase : ''; sp.stop(); wp.stop();
@@ -913,7 +996,43 @@ async function rewindAll() {
 }
 $('wEndBack').onclick = rewindAll;
 /* Bỏ dở việc xoay về: quay lại đúng chỗ vừa rời đi. */
-function leaveBack() { const { kind, prev } = wish.back; if (kind === 'undo') return phase('pick'); if (kind === 'wish') return phase('guide'); if (prev === 'solve') { wish.phase = 'pick'; return go('loi-giai'); } phase(prev); }
+function leaveBack() { const { kind, prev, at } = wish.back; if (kind === 'fix') return afterFix(at); if (kind === 'undo') return phase('pick'); if (kind === 'wish') return phase('guide'); if (prev === 'solve') { wish.phase = 'pick'; return go('loi-giai'); } phase(prev); }
+
+/* ---------- Khối thật khác hình ----------
+   Hỏi màu vài ô để thu hẹp những chỗ có thể đã nhầm, cho xem hình để xác nhận, rồi chỉ cách gỡ và làm tiếp từ chỗ nhầm. */
+const WRONG = {
+  same: () => tt`Giống hình, không nhầm`,  skip: () => tt`Quên xoay cả khối`, other: () => tt`Xoay cả khối ngược chiều`,
+  miss: (n) => tt`Bỏ sót bước ${n}`, back: (n) => tt`Bước ${n} xoay ngược chiều`, half: (n) => tt`Bước ${n} mới xoay một phần tư`,
+};
+function openFix() {
+  const p = $('v-wish').hidden ? sp : wp, i = p.i, now = p.states[i], no = (k) => Fix.layers(p.moves.slice(0, k)) + 1; p.stop();
+  // mọi hình đều cầm cùng một kiểu với khối đang hiện, để chỉ còn phải so màu
+  let list = [...Fix.guesses(p.states, p.moves, i), { id: 'same', state: now }].map((g) => ({ ...g, look: applyAlg(g.state, Wish.hold(g.state, now)) })), asked = 0;
+  const show = () => {
+    const c = list.length > 2 && asked < 5 ? Fix.askCell(list) : -1, q = c >= 0; $('fixAsk').hidden = !q; $('fixList').hidden = q; $('fixScan').hidden = q;
+    if (q) {
+      $('fixT').textContent = tt`Ô có dấu hỏi màu gì?`; $('fixP').textContent = tt`Cầm khối thật với tâm ${COLOR[now[4]]} ở trên, tâm ${COLOR[now[22]]} ở phía trước, rồi chọn màu bạn thấy ở ô đó.`;
+      $('fixCv').dataset.cell = c; const blank = [...now].map((x, j) => (j % 9 === 4 ? x : 'X')).join(''); onSize($('fixCv'), () => paintCube($('fixCv'), blank, { names: { [c]: '?' }, mark: (j) => (j === c ? PINK : null), shadow: false, zoom: 0.96 }));
+      return $('fixPal').replaceChildren(...[...'UDFBRL'].map((f) => { const dot = el('i'); dot.style.background = PAINT[f]; return el('button', { onclick: () => { asked++; list = list.filter((g) => g.look[c] === f); show(); } }, dot, COLOR[f]); }));
+    }
+    $('fixT').textContent = list.length > 1 ? tt`Khối của bạn giống hình nào?` : list.length ? tt`Khối của bạn giống hình này?` : tt`Chưa nhận ra chỗ nhầm.`;
+    $('fixP').textContent = list.length ? tt`Bấm vào hình giống để xem cách gỡ.` : tt`Có thể đã nhầm nhiều hơn một chỗ. Lúc này quét lại khối là chắc nhất.`;
+    $('fixScan').textContent = list.length ? tt`Không giống, quét lại` : tt`Quét lại`; $('fixScan').classList.toggle('soft', !!list.length);
+    $('fixList').replaceChildren(...list.slice(0, 6).map((g) => { const cv = el('canvas'); onSize(cv, () => paintCube(cv, g.look, { ghost: true, zoom: 0.76, shadow: false })); return el('button', { className: 'tile', look: g.look, onclick: async () => { if (g.id !== 'same') { grip = Fix.gripOf(now); $('fixList').querySelectorAll('button').forEach((b) => (b.disabled = true)); await startFix(p, g, no(g.k)); } $('fix').close(); } }, cv, WRONG[g.id](g.k === undefined ? 0 : no(g.k))); }));
+  };
+  $('fixScan').onclick = () => { $('fix').close(); newScan(); }; $('fix').showModal(); $('fix').scrollTop = 0; show();
+}
+async function startFix(p, g, no) {
+  const prev = p === sp ? 'solve' : wish.phase, home = p.states[g.k];
+  if (!g.undo.length) { p.go(g.k, true); return toast(tt`Làm lại từ bước này là khối khớp hình.`); }
+  if (prev === 'solve' && store.mode === 'pro' && turnsOf(g.undo) > 3) { openSolve(upright(g.state)); return toast(tt`Đây là lời giải mới, tính từ khối đang có trên tay bạn.`); }
+  let moves = g.undo; if (turnsOf(moves) > 9) { $('fixP').textContent = tt`Đang tìm…`; const r = await ask('path', { from: g.state, to: home }); if (!$('fix').open) return; if (r.moves.length < turnsOf(moves)) moves = [...r.hold, ...r.moves]; }
+  wish.back = { start: g.state, moves, kind: 'fix', prev, at: g.k, no }; wish.phase = 'back'; if (prev === 'solve') go('chuyen-o'); else { drawWish(); toTop(); }
+}
+/* Trở lại đúng dãy bước đang làm dở. */
+function afterFix(at) { const { prev } = wish.back; if (prev === 'solve') { wish.phase = 'pick'; go('loi-giai'); sp.go(at, true); } else { wish.start = at; phase('guide'); } }
+$('fixClose').onclick = () => $('fix').close();
+$('fix').onclick = (e) => { if (e.target === $('fix')) $('fix').close(); };
 
 /* ---------- Tự làm lại ---------- */
 function drawTry() {
@@ -948,22 +1067,23 @@ function drawWish() {
 const hiddenStep = () => { if (wish.phase !== 'try' || wish.checked) return false; let k = 0; return wish.open.every((lv, j) => { const a = k; k += way().parts[j].moves.length; return !(wp.i >= a && wp.i < k && lv > 1); }); };
 wp.quiet = hiddenStep;
 wp.marks = (k) => {
-  if (wish.phase === 'end' || (wish.phase === 'back' && wish.back.kind === 'origin')) return null;
+  if (wish.phase === 'end' || (wish.phase === 'back' && /origin|fix/.test(wish.back.kind))) return null;
   const moves = wp.moves, back = wish.phase === 'back', x = back && wish.back.kind === 'undo' ? wish.back.x : wish; if (x.from === null) return null; const a = back ? x.to : x.from, b = back ? x.from : x.to, at = trackOf(a, moves, k);
   return (i) => (i === at ? PINK : i === b ? WHITE : null);
 };
 wp.onChange = () => {
   if (!wp.moves.length) return wp.ui('');
   const ph = wish.phase, k = wp.i, n = wp.moves.length, end = k >= n;
-  if (ph === 'guide') wp.dock(end ? 'end' : 'run', isSolved(wishAfter()) ? [tt`Hoàn thành`, nextWish] : [tt`Chọn ô tiếp theo`, nextWish]);
+  if (ph === 'guide') wp.dock(end ? 'end' : 'run', isSolved(wishAfter()) ? [tt`Hoàn thành`, nextWish] : [tt`Chọn ô tiếp theo`, nextWish], end ? [tt`Khối của mình khác hình`, openFix] : null);
+  else if (ph === 'back' && wish.back.kind === 'fix') wp.dock(end ? 'end' : 'run', [tt`Làm tiếp`, () => afterFix(wish.back.at)]);
   else if (ph === 'back') { const all = wish.back.kind === 'origin'; wp.dock(end ? 'end' : 'run', all ? [tt`Khối đã như cũ`, () => { wish.log = []; wish.phase = 'pick'; enter(store.mode, store.origin); }] : [tt`Tự làm lại ô này`, () => takeBack(true)], all || !end ? null : [tt`Chọn ô khác`, () => takeBack(false)]); }
   else if (ph === 'try') wp.dock(wish.checked ? 'end' : 'ask', wish.checked ? [tt`Chọn ô tiếp theo`, nextWish] : [tt`Mình làm xong, so kết quả`, () => { wish.checked = true; wp.go(n); drawTry(); }], wish.checked ? [tt`Làm lại lần nữa`, () => $('wBack').click()] : null);
   if (hiddenStep()) return wp.ui('', tt`Tự nghĩ bước tiếp theo`);
-  let note = end ? (ph === 'guide' && !isSolved(wishAfter()) ? tt`Khối thật giống hình này thì chọn ô tiếp theo` : '') : tt`Bước ${k + 1}/${n}`;
-  if (!end && !(ph === 'back' && wish.back.kind === 'origin')) { const x = ph === 'back' && wish.back.kind === 'undo' ? wish.back.x : wish, a = ph === 'back' ? x.to : x.from, p = trackOf(a, wp.moves, k), q = trackOf(a, wp.moves, k + 1); note += p === q ? tt`. Ô khung hồng đứng yên` : tt`. Ô khung hồng sang ${spot(q)}`; }
+  let note = end ? (ph === 'guide' && !isSolved(wishAfter()) ? tt`Khối thật giống hình này thì chọn ô tiếp theo` : '') : stepNo(wp);
+  if (!end && !(ph === 'back' && /origin|fix/.test(wish.back.kind))) { const x = ph === 'back' && wish.back.kind === 'undo' ? wish.back.x : wish, a = ph === 'back' ? x.to : x.from, p = trackOf(a, wp.moves, k), q = trackOf(a, wp.moves, k + 1); note += p === q ? tt`. Ô khung hồng đứng yên` : tt`. Ô khung hồng sang ${spot(q)}`; }
   wp.ui(note);
   const tiles = ph === 'back' ? [...$('wUndoA').children] : ph === 'guide' ? wish.tiles : [];
-  tiles.forEach((b, j) => { if (j === k && !b.classList.contains('on')) follow(b); b.classList.toggle('on', j === k); b.classList.toggle('past', j < k); });
+  const here = cur(wp); tiles.forEach((b, j) => { if (j === here && !b.classList.contains('on')) follow(b); b.classList.toggle('on', j === here); b.classList.toggle('past', j < here); });
 };
 
 /* ====================================================================
@@ -1004,7 +1124,7 @@ const BLOCK = {
   p: (t) => el('p', { textContent: tr(t) }), tip: (t) => el('p', { className: 'tip', textContent: tr(t) }), list: (a) => el('ul', {}, ...a.map((t) => el('li', { textContent: tr(t) }))),
   demos: (a) => el('div', { className: 'demos' }, ...a.map((d) => {
     const cv = el('canvas'), b = el('button', { className: 'demo' }, cv, el('b', { textContent: tr(d.name) })); if (d.alg) b.append(el('code', { textContent: d.alg })); b.append(el('span', { textContent: tr(d.note) }));
-    b.onclick = () => playDemo(d, b); b.demo = d; const inv = invAlg(d.alg); lazy(cv, () => paintCube(cv, applyAlg(BASE, inv), { dim: dimBy(applyAlg(FOCUS[d.focus], inv)), arrow: parseAlg(d.alg)[0], shadow: false, zoom: 1.12 })); return b;
+    b.onclick = () => playDemo(d, b); b.demo = d; const inv = invAlg(d.alg); lazy(cv, () => paintCube(cv, applyAlg(BASE, inv), { dim: dimBy(applyAlg(FOCUS[d.focus], inv)), arrow: parseAlg(d.alg)[0], shadow: false, zoom: 0.98 })); return b;
   })),
   moves: () => {
     const box = el('div', { className: 'keys' });
@@ -1103,7 +1223,7 @@ document.querySelectorAll('#lang button').forEach((b) => (b.onclick = () => {
   if (LANG === b.dataset.lang) return;
   const midway = !sol.plan; setLang(b.dataset.lang); drawModes(); sol.faces = sol.cfop = null; $('finderMsg').hidden = !cam.stream; $('toast').hidden = true; wish.hint = ''; wish.whole = wish.key = null;
   if (!cam.stream) { $('gateMsg').textContent = tr('Camera chỉ dùng để đọc màu. Hình ảnh ở lại trên máy của bạn.'); $('camOn').textContent = tr('Bật camera'); }
-  const at = wp.i, stay = !$('v-wish').hidden && (wish.phase === 'guide' || wish.phase === 'back'); route(); if (stay) wp.go(at);
+  const at = wp.i, stay = !$('v-wish').hidden && (wish.phase === 'guide' || wish.phase === 'back'); if (stay) wish.start = at; route();
   if (!$('v-solve').hidden && sol.cube) showSolve(midway); if (drill.c) askDrill(); $('clockS').textContent = tr('Giữ phím cách hoặc giữ ngón tay ở đây, thả ra để bắt đầu');
 }));
 
@@ -1120,8 +1240,8 @@ const fixColours = () => { setNet(upright(onScreen())); go('mau'); };
 const MENU = {
   quet: () => [[tt`Tự chụp khi giữ yên`, () => { store.auto = !store.auto; save(); }, { on: store.auto }], [tt`Lật gương`, () => setMirror(!cam.mirror), { on: cam.mirror }], null, [tt`Tự tô màu`, () => { setNet(store.cube || SOLVED); go('mau'); }]],
   mau: () => [[tt`Nhập công thức xáo`, () => { $('scrBox').hidden = !$('scrBox').hidden; if (!$('scrBox').hidden) $('scr').focus(); }], [tt`Xóa hết màu`, () => { setNet(net.s.map((_, i) => (i % 9 === 4 ? FACES[Math.floor(i / 9)] : 'X')).join('')); drawNet(); }], null, [tt`Quét lại`, newScan]],
-  'loi-giai': () => [[tt`Xoay về lúc vừa quét`, rewindAll, { off: onScreen() === store.origin }], ...(store.mode === 'pro' ? [[tt`Chép lời giải`, copySolution, { off: !sol.short }]] : []), null, [tt`Sửa màu`, fixColours], [tt`Quét khối khác`, newScan]],
-  'chuyen-o': () => [[tt`Xoay về lúc vừa quét`, rewindAll, { off: onScreen() === store.origin || wish.phase === 'back' }], null, [tt`Sửa màu`, fixColours], [tt`Quét khối khác`, newScan]],
+  'loi-giai': () => [[tt`Khối của mình khác hình`, openFix, { off: !Fix.layers(sp.moves.slice(0, sp.i)) }], [tt`Xoay về lúc vừa quét`, rewindAll, { off: onScreen() === store.origin }], ...(store.mode === 'pro' ? [[tt`Chép lời giải`, copySolution, { off: !sol.short }]] : []), null, [tt`Sửa màu`, fixColours], [tt`Quét khối khác`, newScan]],
+  'chuyen-o': () => [[tt`Khối của mình khác hình`, openFix, { off: wish.phase !== 'guide' || !wp.i }], [tt`Xoay về lúc vừa quét`, rewindAll, { off: onScreen() === store.origin || wish.phase === 'back' }], null, [tt`Sửa màu`, fixColours], [tt`Quét khối khác`, newScan]],
 };
 function closeMenu() { if ($('menu').hidden) return false; $('menu').hidden = true; $('more').setAttribute('aria-expanded', false); return true; }
 $('more').onclick = () => {
@@ -1145,7 +1265,7 @@ function route() {
     if (!wish.cube && wish.phase !== 'back') { const w = store.wish; if (w?.cube) { Object.assign(wish, { log: [], ...w, plan: null, phase: isSolved(w.cube) ? 'end' : 'pick' }); } else h = 'giai'; }
     if (h !== 'giai' && !(wish.phase === 'back' && wish.back.prev === 'solve') && store.mode !== 'wish') { store.mode = 'wish'; save(); drawModes(); }
   }
-  const deep = h in TITLE; current = h; closeMenu();
+  const deep = h in TITLE; current = h; closeMenu(); if ($('fix').open) $('fix').close();
   for (const k in VIEWS) $(VIEWS[k]).hidden = k !== h;
   document.body.classList.toggle('deep', deep); $('back').hidden = !deep; document.querySelector('.brand').hidden = deep; $('title').textContent = deep ? tr(TITLE[h]) : ''; $('more').hidden = !MENU[h];
   document.querySelectorAll('nav a').forEach((a) => { const k = a.hash.slice(1), on = k === h || (k === 'giai' && deep && h !== 'bai') || (k === 'hoc' && h === 'bai'); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
@@ -1156,6 +1276,7 @@ function route() {
 }
 addEventListener('hashchange', route); small.addEventListener('change', fitDock);
 addEventListener('keydown', (e) => {
+  if ($('fix').open) return;
   if (e.key === 'Escape' && closeMenu()) return $('more').focus();
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
   const p = !$('v-solve').hidden ? sp : !$('v-wish').hidden && !hiddenStep() ? wp : !$('v-hoc').hidden ? lp : null;

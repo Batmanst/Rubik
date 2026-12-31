@@ -1,7 +1,7 @@
 // node build.js : ghép src/ thành một tệp chạy offline (dist/giai-rubik.html) và một bản cài được lên điện thoại (dist/cai-dat/).
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const at = (...p) => path.join(__dirname, ...p), read = (f) => fs.readFileSync(at('src', f), 'utf8');
-const lib = ['i18n.js', 'en.js', 'cube.js', 'twophase.js', 'algs.js', 'human.js', 'wish.js', 'jobs.js'].map(read).join('\n');
+const lib = ['i18n.js', 'en.js', 'cube.js', 'twophase.js', 'algs.js', 'human.js', 'wish.js', 'fix.js', 'jobs.js'].map(read).join('\n');
 const app = ['render.js', 'scan.js', 'lessons.js', 'app.js'].map(read).join('\n');
 const page = (head, tail) => read('index.html').replace('/*CSS*/', () => read('style.css')).replace('/*LIB*/', () => lib).replace('/*APP*/', () => app + tail).replace('<!--HEAD-->\n', () => head);
 fs.mkdirSync(at('dist', 'cai-dat'), { recursive: true });

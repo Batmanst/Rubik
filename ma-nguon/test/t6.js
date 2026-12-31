@@ -1,5 +1,5 @@
 // Chuyển một ô theo ý muốn: mọi cách đưa ra phải đúng, và xoay về được trạng thái cũ. node test/t6.js [số lượt]
-const L=require('./load')(['i18n.js','en.js','cube.js','twophase.js','algs.js','human.js','wish.js'],['Wish','randomState','SOLVED','applyAlg','applyMove','moveInfo','invAlg','Human','isSolved','randomScramble','TwoPhase']);
+const L=require('./load')(['i18n.js','en.js','cube.js','twophase.js','algs.js','human.js','wish.js','fix.js'],['Wish','randomState','SOLVED','applyAlg','applyMove','moveInfo','invAlg','Human','isSolved','randomScramble','TwoPhase']);
 const {Wish}=L,N=+process.argv[2]||300;const id=[...Array(54).keys()];
 const track=(i,mv)=>mv.reduce((x,m)=>L.moveInfo(m).perm[x],i);
 let t0=Date.now();Wish.plan(L.SOLVED,0,2);console.log('lập bảng lần đầu',Date.now()-t0,'ms');

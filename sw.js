@@ -1,5 +1,5 @@
 // Lưu toàn bộ ứng dụng vào máy ở lần mở đầu tiên, sau đó chạy không cần mạng.
-const CACHE = 'giai-rubik-c4d80e8f54';
+const CACHE = 'giai-rubik-18ceeea5be';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('giai-rubik-') && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
