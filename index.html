@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Giải Rubik</title>
-<meta name="claude:search" content="Ứng dụng học và giải khối Rubik 3x3 bằng tiếng Việt và tiếng Anh. Quét sáu mặt bằng camera hoặc ảnh, xem mô hình 3D và ảnh từng bước giải theo ba cách: người mới có giải thích, chuyên gia với lời giải ngắn nhất, hoặc tự chọn từng ô để chuyển cho tới khi xong khối. Có bài học, bảng F2L, OLL, PLL và đồng hồ luyện tập. Giao diện tối giản nền trắng. Rubik's cube solver, tutorial and timer.">
+<meta name="claude:search" content="Ứng dụng học và giải khối Rubik 3x3 bằng tiếng Việt và tiếng Anh. Quét sáu mặt bằng camera hoặc ảnh, xem mô hình 3D và ảnh từng bước giải theo bốn cách: người mới có giải thích, chuyên gia với lời giải ngắn nhất, tự chọn từng ô để chuyển, hoặc chơi kèm 1-1 với bóng đèn gợi ý bốn nấc. Có bài học, bảng F2L, OLL, PLL và đồng hồ luyện tập. Giao diện tối giản nền trắng. Rubik's cube solver, tutorial and timer.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
@@ -254,6 +254,25 @@ dialog h2{padding-right:44px}dialog .lead{margin:8px 0 20px;font-size:17px}dialo
   dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:24px 24px 0 0;padding:24px 16px calc(20px + env(safe-area-inset-bottom));max-height:88dvh}dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}}
 @media(max-width:480px){dialog .tiles{grid-template-columns:1fr 1fr}}
 @keyframes up{from{transform:translateY(40%)}}
+
+/* kèm 1-1 */
+.bulb{display:none;justify-items:center;align-content:center;gap:4px;width:64px;height:64px;border-radius:50%;background:var(--track);color:var(--ink);flex:none;transition:background .3s,color .3s,transform .15s}.bulb svg{width:30px;height:30px}.bulb .glass{fill:transparent;transition:fill .3s}
+.bulb span,.dots{display:flex;gap:3.5px}.bulb i,.dots i{width:5.5px;height:5.5px;border-radius:50%;background:color-mix(in srgb,var(--mute) 40%,transparent)}
+.bulb[data-n="1"] i:nth-child(-n+1),.bulb[data-n="2"] i:nth-child(-n+2),.bulb[data-n="3"] i:nth-child(-n+3),.bulb[data-n="4"] i,.dots .on{background:#f5a300}
+.bulb:not([data-n="0"]){background:color-mix(in srgb,#ffb800 24%,var(--track))}.bulb:not([data-n="0"]) .glass{fill:#ffcc33}.bulb:active{transform:scale(.94)}
+.dock.play .bulb,.dock.lamp .bulb{display:grid}.dock.play .scrub,.dock.play .speed,.dock.play .ib.play,.dock.play .next,.dock.lead .hide{display:none}.dock.play .ctl{gap:22px}.dock.lead .ctl,.dock.lamp .ctl{gap:12px}.dock.play .alt{font-size:15px}
+.rail i{flex:1;height:4px;border-radius:2px;background:var(--line);transition:background .3s}.rail i.past{background:var(--good)}.rail i.on{background:var(--blue)}#kRail{margin:4px 0 18px}#kSay{margin-bottom:14px}#kP{margin-top:10px}#kP:empty{display:none}
+.hint{margin-top:18px;background:var(--soft);border-radius:18px;padding:12px 18px 16px;scroll-margin:80px 0 calc(var(--dock) + 14px);animation:in .25s}.hh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}.hh b{font-weight:600}.hn{display:flex;margin-right:-8px}.hn button{width:36px;height:40px;font-size:15px;color:var(--mute)}.hn button:disabled{opacity:.35}.hn button[aria-pressed=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -8px 0 -5.5px #f5a300}
+.hint .tips{gap:8px;margin:0}.hint .tips p,.hint li{color:var(--ink)}.hint .tips .dim{color:var(--mute)}.hint ol{margin:0;padding-left:22px}.hint li+li{margin-top:6px}.hint li b{white-space:nowrap;color:var(--link)}
+.face span{font-weight:600;color:var(--ink);font-size:15px}.face span+small{font-size:12px}
+.weak{border-top:.5px solid var(--line);padding:16px 0 18px}.weak b{font-size:19px;font-weight:600}.weak p{margin-top:4px;color:var(--mute)}.weak .foot{align-items:center}a.btn{display:inline-grid;place-items:center;text-decoration:none}a.txt{display:inline-flex;align-items:center;text-decoration:none}
+.skills{list-style:none;margin:0 0 14px;padding:0}.skills li{display:grid;grid-template-columns:minmax(0,1fr) auto 100px;gap:14px;align-items:center;min-height:48px;border-bottom:.5px solid var(--line)}.skills b{font-weight:600;text-align:right;white-space:nowrap}.skills .m2{color:var(--good)}.skills .m1{color:var(--mute)}.skills .m0{color:var(--bad)}.skills .dots i{width:8px;height:8px}.skills .dots{gap:5px}
+@media(max-width:900px){#v-coach[data-phase=play] .cv{height:min(42dvh,420px)}#v-coach .route span{font-size:15px}.hint{margin-top:14px;padding:8px 16px 14px}}
+.mode button{padding-inline:4px}
+#v-coach .faces{gap:10px}#v-coach .face{padding:12px 8px 10px}#v-coach .face i{margin-bottom:4px}
+@media(max-width:900px){#v-coach[data-phase=read] .cv{height:min(27dvh,300px)}#v-coach[data-phase=read] .main{display:flex;flex-direction:column}#v-coach[data-phase=read] .hint{order:2}#v-coach .faces{margin-top:16px}#v-coach .face i{width:48px;height:48px}}
+@media(max-width:400px){.mode button{font-size:13px;letter-spacing:-.02em;padding-inline:2px}}
+@media(max-width:900px) and (orientation:landscape) and (max-height:520px){#v-coach[data-phase] .cv{height:auto}}
 </style>
 </head>
 <body>
@@ -389,6 +408,21 @@ dialog h2{padding-right:44px}dialog .lead{margin:8px 0 20px;font-size:17px}dialo
       <ol class="log" id="wEndLog"></ol>
       <button class="btn soft" id="wEndBack">Xoay về lúc đầu để làm lại</button>
     </div>
+  </div>
+</section>
+
+<!-- ===== Kèm 1-1 ===== -->
+<section id="v-coach" class="duo" hidden>
+  <div class="stage" id="coachStage"></div>
+  <div class="main">
+    <div class="seg mode" id="kMode" role="group" aria-label="Cách hướng dẫn"></div>
+    <div class="rail" id="kRail" aria-hidden="true"></div>
+    <p class="good" id="kSay" role="status" hidden></p>
+    <p class="eyebrow" id="kEye"><span id="kStage"></span><span id="kCount"></span></p>
+    <h2 id="kT" aria-live="polite"></h2>
+    <p class="lead" id="kP"></p>
+    <div class="hint" id="kHint" hidden><div class="hh"><b id="kHintT"></b><div class="hn" id="kHintN" role="group" aria-label="Các nấc gợi ý đã mở"></div></div><div class="tips" id="kHintB" aria-live="polite"></div></div>
+    <div id="kBody"></div>
   </div>
 </section>
 
@@ -1215,6 +1249,166 @@ const EN = {
   "Không giống, quét lại": "No match, scan again",
   "Giống hình, không nhầm": "Same as the picture, no slip",
   "Màu của ô": "Sticker color",
+
+  // Kèm 1-1
+  "Kèm 1-1": "1-on-1",
+  "Đọc sáu mặt": "Reading the six faces",
+  "Trước khi xoay, tập đếm số cạnh đúng của từng mặt. Cạnh chỉ đúng khi màu bên hông cũng khớp tâm mặt bên.": "Before turning anything, count the solved edges on each face. An edge only counts when its side color also matches the side center.",
+  "Chữ thập đáy": "Bottom cross",
+  "Tập nhìn trước: tìm cạnh, đoán nó cần mấy lần xoay để về đáy, rồi mới động tay.": "Practice looking first: find the edge, guess how many turns it needs to reach the bottom, then move your hands.",
+  "Góc tầng một": "First-layer corners",
+  "Tập nhận ra ba thế của góc: ô màu đáy nhìn sang bên, nhìn về bạn, hoặc ngửa lên. Mỗi thế có một cách thả riêng.": "Learn the three ways a corner can sit: the bottom color facing sideways, facing you, or facing up. Each one has its own way down.",
+  "Tập khớp màu bên hông với tâm trước, rồi mới quyết định đẩy cạnh sang phải hay sang trái.": "Match the side color to its center first, and only then decide whether to push the edge right or left.",
+  "Chữ thập trên": "Top cross",
+  "Tập nhận ra chấm, chữ L và vạch thẳng, và cầm đúng hướng trước khi làm công thức.": "Learn to spot the dot, the L and the line, and hold them the right way before you start the formula.",
+  "Khớp cạnh trên": "Top edges",
+  "Tập xoay thử tầng trên để tìm hai cạnh cùng khớp tâm, rồi cầm hai cạnh đó ở phía sau và bên phải.": "Turn the top layer to find two edges that match their centers at the same time, then hold those two at the back and the right.",
+  "Đặt góc trên": "Placing top corners",
+  "Tập tìm góc đã đủ ba màu của ba mặt quanh nó, và giữ góc đó ở phía trước, bên phải.": "Find the corner that already has the three colors of the faces around it, and keep it at the front right.",
+  "Xoay góc trên": "Twisting top corners",
+  "Tập làm trọn bốn bước hai lần rồi mới xoay tầng trên. Không xoay cả khối giữa chừng.": "Do all four moves twice before you turn the top layer. Never turn the whole cube halfway through.",
+  "Cần rèn": "Needs work",
+  "Gần đạt": "Nearly there",
+  "Đạt": "Solid",
+  "Sơ lược": "Nudge",
+  "Sâu hơn": "Closer look",
+  "Chi tiết": "Details",
+  "Cầm tay chỉ việc": "Hand in hand",
+  "Tập riêng": "Practice",
+  "Đã mở đủ bốn nấc gợi ý": "All four hint levels are open",
+  "Mở gợi ý nấc {0} trên 4": "Open hint level {0} of 4",
+  "Nấc {0}: {1}": "Level {0}: {1}",
+  "Khối này đã giải xong.": "This cube is already solved.",
+  "Bạn thấy nên bắt đầu từ mặt nào?": "Which face would you start from?",
+  "Đang xem sáu mặt…": "Looking at the six faces…",
+  "Hãy xáo khối rồi quét lại, mình chơi cùng bạn từ đầu.": "Scramble it and scan again, and we will play from the start.",
+  "Ô tâm không bao giờ đổi chỗ, nên tên của mỗi mặt là màu tâm. Hãy chọn mặt đã gần xong nhất.": "Centers never move, so each face is named after its center. Pick the face that is closest to done.",
+  "Kéo khối để xem đủ sáu mặt": "Drag the cube to see all six faces",
+  "{0} viên đúng": "{0} solved",
+  "chữ thập: {0} lần": "cross: {0} {0|turn|turns}",
+  "Chọn một mặt": "Pick a face",
+  "Chỉ cần nhìn bốn ô cạnh của mỗi mặt, bỏ qua các góc. Mặt nào có nhiều ô cạnh trùng màu tâm thì dễ làm chữ thập hơn.": "Look only at the four edge stickers on each face and skip the corners. The more edges match the center, the easier the cross.",
+  "Một cạnh chỉ thật sự đúng khi màu bên hông cũng khớp tâm mặt bên. Kéo khối để nhìn màu bên hông của từng cạnh.": "An edge is only right when its side color matches the side center too. Drag the cube to check the side color of each edge.",
+  "Dưới mỗi mặt là số viên đã đúng chỗ và số lần xoay để xong chữ thập. Chữ thập luôn làm trước, nên hãy chọn mặt cần ít lần mà có sẵn nhiều viên.": "Under each face you see how many pieces are already in place and how many turns the cross needs. The cross always comes first, so look for few turns and many solved pieces.",
+  "Nên chọn mặt {0}: {1}. Tính cả ba tầng thì khoảng {2} lần xoay, ít nhất trong sáu mặt.": "Pick the {0} face: {1}. Counting all three layers it takes about {2} turns, the fewest of the six.",
+  "Chọn chuẩn rồi.": "Spot on.",
+  "Chọn ổn đấy.": "Good choice.",
+  "Mặt này làm được, nhưng hơi xa.": "This face works, but it is a longer road.",
+  "Mặt {0}: {1}.": "{0^} face: {1}.",
+  "Nhìn bằng mắt thì chọn vậy là hợp lý. Tính kỹ cả ba tầng thì mặt {0} ngắn hơn khoảng {1} lần xoay.": "By eye that is a sensible pick. Counting all three layers, the {0} face is about {1} turns shorter.",
+  "Mặt {0} gần hơn khoảng {1} lần xoay: {2}.": "The {0} face is about {1} turns closer: {2}.",
+  "Khoảng {0} lần xoay": "About {0} {0|turn|turns}",
+  "Cách chơi": "How to play",
+  "Bạn xoay trước.": "You turn first.",
+  "Vuốt một lớp trên khối 3D để xoay lớp đó.": "Swipe a layer on the 3D cube to turn it.",
+  "Xoay khối thật, rồi vuốt đúng lớp đó trên khối 3D để mình theo kịp.": "Turn your real cube, then swipe the same layer on the 3D cube so I can follow.",
+  "Muốn đổi cách cầm.": "Want to hold it differently?",
+  "Kéo ngang ở phía ngoài khối 3D.": "Drag sideways outside the 3D cube.",
+  "Bí thì bấm bóng đèn.": "Stuck? Tap the light bulb.",
+  "Mỗi lần bấm mở thêm một nấc: sơ lược, sâu hơn, chi tiết, rồi cầm tay chỉ việc. Càng ít nấc càng giỏi.": "Each tap opens one more level: a nudge, a closer look, the details, then hand in hand. The fewer levels, the better.",
+  "Dùng bàn phím cũng được.": "A keyboard works too.",
+  "Bấm U, D, R, L, F, B để xoay, giữ Shift để xoay ngược, H để mở gợi ý.": "Press U, D, R, L, F, B to turn, hold Shift to turn the other way, H to open a hint.",
+  "Hướng giải: xây từ dưới lên, ba tầng": "The plan: three layers, from the bottom up",
+  "Tầng một": "First layer",
+  "Chữ thập {0} ở đáy, rồi bốn góc {1}.": "The {0} cross at the bottom, then the four {1} corners.",
+  "Bốn cạnh không có màu {0}.": "The four edges without {0}.",
+  "Tầng trên": "Top layer",
+  "Chữ thập {0}, khớp cạnh, đặt góc, cuối cùng xoay góc.": "The {0} cross, match the edges, place the corners, then twist them.",
+  "Vào giải": "Let's solve",
+  "Đổi sang mặt {0}": "Switch to the {0} face",
+  "Đưa thêm một cạnh {0} về đáy.": "Bring one more {0} edge to the bottom.",
+  "Đặt thêm một góc {0} vào tầng một.": "Place one more {0} corner in the first layer.",
+  "Lấy một góc {0} đang kẹt ra.": "Free a stuck {0} corner.",
+  "Đưa thêm một cạnh vào tầng giữa.": "Place one more edge in the middle layer.",
+  "Lấy một cạnh đang kẹt ra.": "Free a stuck edge.",
+  "Hoàn thành chữ thập {0}.": "Finish the {0} cross.",
+  "Lật cho hai cạnh {0} ngửa lên.": "Flip two {0} edges so they face up.",
+  "Khớp cả bốn cạnh {0} với tâm bên hông.": "Match all four {0} edges with their side centers.",
+  "Tạo ra hai cạnh {0} kề nhau cùng khớp tâm.": "Get two neighboring {0} edges to match their centers.",
+  "Đưa cả bốn góc {0} về chỗ.": "Put all four {0} corners in place.",
+  "Đưa một góc {0} về đúng chỗ.": "Put one {0} corner in its place.",
+  "Xoay cho góc {0} ngửa ô {1} lên.": "Twist the {0} corner until {1} faces up.",
+  "Xoay tầng trên cho khớp là xong khối.": "Line up the top layer and the cube is done.",
+  "Đã xong {0}/4": "{0}/4 done",
+  "Chặng {0}/7": "Stage {0}/7",
+  "Làm cạnh {0} trước. Tìm nó trên khối, rồi nghĩ cách đưa nó về cạnh tâm {1}.": "Start with the {0} edge. Find it on the cube, then think how to bring it next to the {1} center.",
+  "Làm góc {0} trước. Cho nó đứng ngay phía trên chỗ của nó, rồi thả xuống.": "Start with the {0} corner. Bring it right above its place, then drop it in.",
+  "Tầng trên không còn góc nào dùng được. Đẩy một góc đang nằm sai ở dưới lên trước.": "No usable corner is left in the top layer. First push up one that sits wrong below.",
+  "Làm cạnh {0} trước. Cho ô bên hông khớp màu với tâm, rồi đẩy cạnh vào khe.": "Start with the {0} edge. Match its side sticker with the center, then push the edge into its slot.",
+  "Tầng trên không còn cạnh nào dùng được. Đẩy một cạnh đang nằm sai ở tầng giữa lên trước.": "No usable edge is left in the top layer. First push up one that sits wrong in the middle layer.",
+  "Chỉ nhìn các cạnh ngửa lên ở mặt trên. Chúng tạo thành hình gì: một chấm, chữ L hay vạch thẳng?": "Look only at the edges that face up on the top. What shape do they make: a dot, an L or a line?",
+  "Xoay thử tầng trên và đếm số cạnh khớp tâm. Tìm lúc có hai cạnh khớp cùng lúc: chúng kề nhau hay đối diện nhau?": "Turn the top layer and count the edges that match. Find the moment when two match at once: are they neighbors or opposite each other?",
+  "Tìm góc đã có đủ ba màu của ba mặt quanh nó. Chưa đúng chiều cũng không sao.": "Find the corner that already has the three colors of the faces around it. It may still be twisted.",
+  "Đưa góc cần xoay về phía trước, bên phải, rồi xoay nó tại chỗ. Tầng dưới sẽ tạm rối, đừng lo.": "Bring the corner to the front right, then twist it in place. The lower layers will look messy for a while, which is fine.",
+  "Mọi góc đã đúng chiều. Chỉ còn tầng trên lệch so với tâm.": "Every corner is twisted right. Only the top layer is off from its centers.",
+  "Viên khung hồng đang kẹt ở {0}.": "The piece framed in pink is stuck: {0}.",
+  "Viên khung hồng đang ở đúng chỗ nhưng ngược màu.": "The pink piece is in the right place but flipped.",
+  "Viên khung hồng đang ở {0}. Chỗ của nó là chấm trắng, ở {1}.": "Pink piece: {0}. It belongs at the white dot: {1}.",
+  "Tìm một lớp chứa cả viên hồng lẫn chấm trắng.": "Look for one layer that holds both the pink piece and the white dot.",
+  "Xoay tầng trên để đưa hai chỗ thẳng cột với nhau, rồi xem ô {0} của góc nhìn về đâu.": "Turn the top layer until the two line up, then see where the {0} sticker of the corner is facing.",
+  "Ô bên hông của viên hồng phải trùng màu với tâm ngay dưới nó, trước khi đẩy sang khe.": "The side sticker of the pink piece must match the center right below it before you push it into the slot.",
+  "Từ chỗ đang đứng, làm viên {0} dễ hơn. Mình đổi sang viên này nhé.": "From here the {0} piece is easier. Let's switch to it.",
+  "Cầm khối với mặt {0} ở phía trước.": "Hold the cube with the {0} face in front.",
+  "Các bước này tính từ lúc bắt đầu mục tiêu, còn khối đang ở giữa chừng.": "These steps count from the start of the goal, and your cube is somewhere in between.",
+  "Lần vừa rồi khác mũi tên. Không sao, mũi tên mới sẽ gỡ lại.": "That turn was not the arrow. No problem, the new arrow undoes it.",
+  "Trước hết gỡ những lần xoay vừa rồi, rồi làm lại từ đầu mục tiêu.": "First undo your last turns, then start the goal again.",
+  "Làm theo từng mũi tên.": "Follow the arrows one by one.",
+  "Đã xoay": "Done, turned",
+  "Dẫn mình về đầu mục tiêu": "Take me back to the goal's start",
+  "Vuốt một lớp trên khối để xoay.": "Swipe a layer on the cube to turn it.",
+  "Xoay khối thật, rồi vuốt lớp đó trên hình.": "Turn your real cube, then swipe that layer here.",
+  "Đang về đầu mục tiêu, còn {0} lần xoay": "Going back to the goal's start, {0} {0|turn|turns} left",
+  "Xoay xong thì bấm Đã xoay": "When you have turned it, tap Done, turned",
+  "Đã xoay {0} lần và phần đã xong đang rối. Về đầu mục tiêu sẽ dễ hơn.": "{0} turns so far and your finished part is coming apart. It is easier from the goal's start.",
+  "Đã xoay {0} lần": "{0} {0|turn|turns} so far",
+  "Kéo ngang ở ngoài khối để đổi cách cầm.": "Drag sideways outside the cube to hold it differently.",
+  "Khối thật giống hình này chứ?": "Does your real cube look like this?",
+  "Đến lượt bạn": "Your turn",
+  "Khối đã về đầu mục tiêu. Bạn thử lại nhé.": "You are back at the goal's start. Try again.",
+  "Xong chặng {0}.": "Stage finished: {0}.",
+  "Rất gọn: {0} lần xoay, không cần gợi ý.": "Very clean: {0} {0|turn|turns} and no hints.",
+  "Được rồi, sau {0} lần xoay.": "Got it, after {0} turns.",
+  "Tự làm được rồi, sau {0} lần xoay.": "You did it yourself, after {0} turns.",
+  "Cách ngắn hơn chỉ {0} lần: {1}.": "The short way takes only {0}: {1}.",
+  "Cách ngắn hơn chỉ {0} lần.": "The short way takes only {0}.",
+  "Tốt, chỉ cần tới nấc {0}.": "Nice, level {0} was enough.",
+  "Được rồi. Mục tiêu sau thử dừng ở nấc {0} xem sao.": "Got it. For the next goal, try stopping at level {0}.",
+  "Giữ rồi vuốt theo chiều muốn xoay.": "Hold and swipe the way you want it to turn.",
+  "Hình đã khớp với khối thật. Mình chơi tiếp từ đây.": "The picture now matches your real cube. Let's carry on from here.",
+  "{0} giây": "{0} s",
+  "{0} phút": "{0} min",
+  "Xem bài học": "Open the lesson",
+  "Xong lượt tập.": "Practice round done.",
+  "{0} lần xoay, mở {1} nấc gợi ý, {2}. Kết quả: {3}.": "{0} turns, {1} hint levels opened, {2}. Result: {3}.",
+  "Tập thêm lượt nữa": "One more round",
+  "Về nhận xét": "Back to the review",
+  "Về trang đầu": "Back to the start page",
+  "Chặng này bạn đã vững": "You have this stage down",
+  "Nhận xét": "Review",
+  "Đạt {0}/{1} kỹ năng.": "{0} of {1} skills solid.",
+  "{0} lần xoay, {1}, mở {2} nấc gợi ý.": "{0} turns, {1}, {2} hint levels opened.",
+  "Ít hơn ván trước {0} nấc.": "{0} fewer than last game.",
+  "Nhiều hơn ván trước {0} nấc.": "{0} more than last game.",
+  "Bằng ván trước.": "Same as last game.",
+  "Bạn mở tới nấc {0} mới chọn được mặt.": "You needed level {0} to pick a face.",
+  "Trung bình bạn phải mở tới nấc {0}.": "On average you needed hint level {0}.",
+  "Mặt bạn chọn còn xa mới xong.": "The face you picked was far from done.",
+  "Bạn bị nhầm {0} lần ở chặng này.": "You slipped {0} {0|time|times} in this stage.",
+  "Bạn xoay {0} lần, trong khi chỉ cần {1}.": "You used {0} turns where {1} would do.",
+  "Nên tập trung": "Focus on this",
+  "Bạn đã tự giải được cả khối. Bước tiếp theo là giải góc và cạnh cùng lúc.": "You solved the whole cube on your own. The next step is solving a corner and an edge together.",
+  "Tập riêng chặng này": "Practice this stage",
+  "Học bước tiếp theo": "Learn the next step",
+  "Từng kỹ năng": "Skill by skill",
+  "Trung bình mở {0} nấc": "{0} levels opened on average",
+  "Chấm vàng là số nấc gợi ý trung bình của mỗi mục tiêu.": "Gold dots show the average hint level per goal.",
+  "Mũi tên là kỹ năng đã tiến bộ so với ván trước.": "An arrow marks a skill that improved since last game.",
+  "Chơi khối khác": "Play another cube",
+  "Dẫn về đầu mục tiêu": "Back to the goal's start",
+  "Khối mẫu khác": "Another practice cube",
+  "Quét lại khối đang chơi": "Scan the cube in play again",
+  "Sang cách Người mới": "Switch to Beginner",
+  "Các nấc gợi ý đã mở": "Hint levels already open",
 };
 
 /* Mô hình khối 3x3: 54 ô màu theo thứ tự U R F D L B, mỗi mặt 9 ô đọc từ trái sang phải, trên xuống dưới.
@@ -1998,7 +2192,7 @@ const Human = (() => {
     for (const o of [0, 1, 2]) for (const k of [0, 1]) if (o || k) add('Cả góc và cạnh đều trong khe', 12 + o, 16 + k);
     return out;
   }
-  return { layer, analyze, cfop, f2lCases, norm, edgePlace, cornerPlace };
+  return { layer, analyze, cfop, f2lCases, norm, edgePlace, cornerPlace, lookOf, TO_BOTTOM };
 })();
 
 /* Chuyển một ô màu từ chỗ đang đứng tới chỗ người chơi chọn.
@@ -2192,11 +2386,11 @@ const Fix = (() => {
   const gripOf = (s) => s[4] + s[22]; // màu tâm mặt trên và tâm mặt trước, đủ để biết đang cầm khối thế nào
   const layers = (moves) => moves.filter((m) => !isRotation(m)).length;
   const level = (s) => applyAlg(s, Wish.hold(s, SOLVED));
-  /* states[k] là khối trước bước k; i là bước đang xem. Mỗi kết quả có: k bước bị nhầm, state khối thật theo cách đã cầm lúc làm,
+  /* states[k] là khối trước bước k; i là bước đang xem. Mỗi kết quả có: k bước bị nhầm, done những gì thật ra đã xoay từ bước k, state khối thật theo cách đã cầm lúc làm,
      undo dãy xoay đưa khối thật về states[k]. */
   function guesses(states, moves, i) {
     const out = [], seen = new Set([level(states[i])]);
-    const add = (id, k, wrong) => { const done = [...wrong, ...moves.slice(k + 1, i)], state = applyAlg(states[k], done), key = level(state); if (seen.has(key)) return; seen.add(key); out.push({ id, k, state, undo: simplify(invAlg(done)) }); };
+    const add = (id, k, wrong) => { const done = [...wrong, ...moves.slice(k + 1, i)], state = applyAlg(states[k], done), key = level(state); if (seen.has(key)) return; seen.add(key); out.push({ id, k, state, done, undo: simplify(invAlg(done)) }); };
     let turns = 0, n = 0;
     for (let k = i - 1; k >= 0 && turns < 2; k--) if (isRotation(moves[k]) && layers(moves.slice(k + 1, i))) { turns++; add('skip', k, []); if (!moves[k].endsWith('2')) add('other', k, [invMove(moves[k])]); }
     for (let k = i - 1; k >= 0 && n < 40; k--) if (!isRotation(moves[k])) { n++; const m = moves[k]; if (m.endsWith('2')) add('half', k, [m[0]]); else add('back', k, [invMove(m)]); add('miss', k, []); }
@@ -2210,6 +2404,59 @@ const Fix = (() => {
     return best;
   }
   return { gripOf, layers, guesses, askCell };
+})();
+
+/* Phần tính toán của chế độ Kèm 1-1: đo người chơi đã tới đâu, đặt mục tiêu nhỏ tiếp theo, chấm từng kỹ năng.
+   start là màu của mặt bắt đầu (nằm ở đáy). Mọi phép đo không phụ thuộc cách cầm khối. */
+const Coach = (() => {
+  const STAGES = ['cross', 'corners', 'middle', 'ycross', 'yedges', 'ycorners', 'ytwist'], TWIST = 6;
+  const like = (s, t) => applyAlg(s, Wish.hold(s, t)); // khối s, cầm cho các tâm giống khối t
+  const down = (s, start) => parseAlg(Human.TO_BOTTOM[FACES[[0, 1, 2, 3, 4, 5].find((f) => s[f * 9 + 4] === start)]]);
+  /* s: chặng đang làm, u: đã được bao nhiêu trong chặng. Hai số này chỉ tăng khi người chơi thật sự tiến thêm.
+     Góc và cạnh tầng giữa tính hai điểm mỗi viên, cộng một điểm khi đã có viên chờ sẵn ở tầng trên. */
+  function measure(state, start) {
+    const c = toCubie(Human.norm(applyAlg(state, down(state, start)))), e = (i) => c.ep[i] === i && !c.eo[i], k = (i) => c.cp[i] === i && !c.co[i], n = (a, f) => a.filter(f).length, U = [0, 1, 2, 3];
+    const cross = n([4, 5, 6, 7], e); if (cross < 4) return { s: 0, u: cross, got: cross };
+    const corners = n([4, 5, 6, 7], k); if (corners < 4) return { s: 1, u: corners * 2 + (U.some((i) => c.cp[i] > 3) ? 1 : 0), got: corners };
+    const middle = n([8, 9, 10, 11], e); if (middle < 4) return { s: 2, u: middle * 2 + (U.some((i) => c.ep[i] > 7) ? 1 : 0), got: middle };
+    const flat = n(U, (i) => !c.eo[i]); if (flat < 4) return { s: 3, u: flat / 2, got: flat };
+    if (!U.every((i) => c.ep[i] === i)) { const gap = U.map((i) => (c.ep[i] - i + 4) % 4), odd = gap.some((x) => gap.filter((y) => y === x).length >= 2 && U.some((i) => gap[i] === x && gap[(i + 1) % 4] === x)); return { s: 4, u: odd ? 1 : 0, got: 0 }; }
+    const home = n(U, (i) => c.cp[i] === i); if (home < 4) return { s: 5, u: home, got: home };
+    const flatC = n(U, (i) => !c.co[i]); return flatC < 4 ? { s: 6, u: 0, got: flatC } : { s: 7, u: 0, got: 0 };
+  }
+  const after = (a, b) => a.s > b.s || (a.s === b.s && a.u > b.u);
+  const movesOf = (t) => t.parts.flatMap((p) => p.moves);
+
+  /* Mục tiêu nhỏ kế tiếp từ trạng thái này: việc đầu tiên trong cách giải từng tầng. */
+  function goal(state, names, start) {
+    const at = measure(state, start); if (at.s > 6) return null;
+    const pre = down(state, start), base = applyAlg(state, pre), st = Human.layer(base, names, 'D').filter((x) => x.tasks.length)[0], tasks = st.tasks.map((t) => ({ ...t, parts: t.parts.slice() }));
+    if (pre.length) tasks[0].parts.unshift({ note: '', moves: pre });
+    const g = { ...at, id: STAGES[at.s], stage: st, task: tasks[0] };
+    if (at.s === TWIST) { let s = state; g.track = tasks.map((t) => ({ t, from: s, to: (s = applyAlg(s, movesOf(t))) })); g.step = 0; g.to = g.track[0].to; }
+    g.moves = movesOf(g.task); g.par = Fix.layers(g.moves); return g;
+  }
+  /* Chặng xoay góc làm tạm rối tầng dưới, nên phải đi theo từng mốc đã tính sẵn. */
+  function nextTwist(g) { const step = g.step + 1, x = g.track[step]; if (!x) return null; const n = { ...g, step, task: x.t, to: x.to, moves: movesOf(x.t) }; n.par = Fix.layers(n.moves); return n; }
+  const reached = (g, state, start) => isSolved(state) || (g.track ? like(state, g.to) === g.to : after(measure(state, start), g));
+  /* Khối còn nguyên như lúc đặt mục tiêu (mọi phần đã xong vẫn xong), nên tính lại cách làm từ đây được. */
+  const intact = (g, state, start) => { if (g.track) return like(state, g.track[g.step].from) === g.track[g.step].from; const m = measure(state, start); return m.s === g.s && m.u === g.u; };
+
+  /* Chấm một kỹ năng từ các mục tiêu đã ghi. level: nấc gợi ý đã mở (0-4), slips: số lần nhầm, turns và par: số lần xoay của người chơi và của chuyên gia. */
+  function grade(list) {
+    const n = list.length, sum = (k) => list.reduce((t, x) => t + (x[k] || 0), 0), level = sum('level') / n, slips = sum('slips') / n, extra = sum('par') ? sum('turns') / sum('par') : 1;
+    const score = level + slips + (extra > 2.5 ? 1 : extra > 1.7 ? 0.5 : 0);
+    return { n, level, slips: sum('slips'), turns: sum('turns'), par: sum('par'), extra, score, mark: score <= 1 ? 2 : score <= 2.3 ? 1 : 0, why: level >= slips && level >= 1 ? 'hint' : slips > 0.4 ? 'slip' : extra > 1.7 ? 'long' : 'hint' };
+  }
+  /* Một khối đã làm xong tới trước chặng s, để tập riêng chặng đó. Mặt trắng ở đáy. */
+  function sample(s, names) {
+    for (;;) {
+      let x = applyAlg(randomState(), Human.TO_BOTTOM.U);
+      for (const st of Human.layer(x, names, 'D')) { if (STAGES.indexOf(st.id) >= s) break; x = applyAlg(x, st.tasks.flatMap(movesOf)); }
+      if (measure(x, 'U').s === s) return x;
+    }
+  }
+  return { STAGES, measure, goal, nextTwist, reached, intact, grade, sample, like };
 })();
 
 /* Các việc nặng, chạy được cả ở luồng riêng lẫn luồng chính. */
@@ -2726,7 +2973,7 @@ const toTop = () => scrollTo({ top: 0 });
 
 /* ---------- Dữ liệu nhớ trên máy ----------
    origin: khối như lúc vừa quét. cube: trạng thái mà lời giải đang xem bắt đầu từ đó. idx: đang ở bước mấy. */
-const store = { origin: null, cube: null, mode: 'new', start: '', idx: 0, lessons: [], algs: [], times: [], set: 'OLL2', tab: 'time', rate: 1, auto: true, ghost: false, lang: 'vi', wish: null };
+const store = { origin: null, cube: null, mode: 'new', start: '', idx: 0, lessons: [], algs: [], times: [], set: 'OLL2', tab: 'time', rate: 1, auto: true, ghost: false, lang: 'vi', wish: null, coach: null, games: [] };
 try { Object.assign(store, JSON.parse(localStorage.getItem('rubik.v1') || '{}')); } catch (e) { /* trình duyệt chặn lưu trữ thì chạy không nhớ */ }
 store.origin ||= store.cube || store.wish?.cube || null; // dữ liệu của bản trước chưa có trường này
 let saveT = 0;
@@ -2815,7 +3062,7 @@ class Player {
     clearTimeout(this.idle); this.rock = 0; this.changed(); if (this.sliding) return;
     const i = this.i, had = this.tilt;
     if (this.guard) while (this.i < this.moves.length && isRotation(this.moves[this.i]) && !this.quiet?.()) this.i++;
-    const ask = this.guard && this.i < this.moves.length && !this.loose?.() && Fix.gripOf(this.states[this.i]) !== grip;
+    const ask = this.guard && (this.live || this.i < this.moves.length) && !this.loose?.() && Fix.gripOf(this.states[this.i]) !== grip;
     if (!ask) this.tilt = null; else if (!had || this.i !== i || had.at !== this.i) this.lean();
     if (this.i !== i || had !== this.tilt) this.changed();
     this.draw(); if (!this.tilt) this.hint();
@@ -2838,7 +3085,7 @@ class Player {
   held() { const x = this.tilt; if (!x?.ready) return; grip = Fix.gripOf(this.states[this.i]); this.tilt = null; const go = this.again; this.again = false; if (this.onHeld?.()) return; this.land(); if (go) this.play(); }
   /* Mũi tên hiện dần; để yên một lúc thì lớp sắp xoay nhích thử vài lần theo đúng chiều. */
   hint() {
-    const m = this.moves[this.i], key = (this.hinted = {}), live = () => this.hinted === key && !this.anim && !this.tilt && !this.playing; if (!m || this.quiet?.()) return;
+    const m = this.moves[this.i] ?? this.advice, key = (this.hinted = {}), live = () => this.hinted === key && !this.anim && !this.tilt && !this.playing; if (!m || this.quiet?.()) return;
     if (CALM) { this.cue = 1; return; }
     const run = (ms, put, end) => { let t0 = 0; const tick = (now) => { if (!live()) return; t0 ||= now; const p = Math.min(1, (now - t0) / ms); put(p); this.paint(); p < 1 ? requestAnimationFrame(tick) : end?.(); }; requestAnimationFrame(tick); };
     let left = 3; const nudge = () => { if (!live() || document.hidden || !this.cv.offsetParent) return; run(1100, (p) => (this.rock = p < 1 ? 0.2 * Math.sin(Math.PI * p) ** 2 : 0), () => { if (--left) this.idle = setTimeout(nudge, 2600); }); };
@@ -2856,8 +3103,8 @@ class Player {
     if (x) { const k = Math.min(x.k, x.turns.length), on = k < x.turns.length; this.ghosted = false; return paintCube(this.cv, x.base[k], { ...this.view, zoom: this.zoom * 0.9, turn: on && { move: x.turns[k], t: x.t }, arrow: on && x.turns[k], names: !on && { 4: tr('TRÊN'), 22: tr('TRƯỚC') } }); }
     const a = this.anim, k = a ? a.k : this.i;
     const mark = this.marks?.(k), ghost = this.canGhost && (store.ghost || this.needGhost?.() || (mark && !a && !this.playing && this.hidden(mark)));
-    const arrow = !a && !this.playing && !this.quiet?.() && this.moves[k], cue = a ? (this.playing ? Math.min(1, 4 * a.t, 4 * (1 - a.t)) : 1 - a.t) : arrow ? this.cue : 0;
-    this.ghosted = ghost; paintCube(this.cv, this.states[k], { ...this.view, zoom: this.zoom * (ghost ? 0.72 : 0.94), dim: dimBy(this.masks[k]), mark, ghost, cue, turn: a ? { move: this.moves[k], t: a.t } : arrow && this.rock ? { move: arrow, t: this.rock } : null, arrow });
+    const arrow = !a && !this.playing && !this.quiet?.() && !this.drag && (this.moves[k] ?? (k === this.i && this.advice)), cue = a ? (a.plain ? 0 : this.playing ? Math.min(1, 4 * a.t, 4 * (1 - a.t)) : 1 - a.t) : arrow ? this.cue : 0;
+    this.ghosted = ghost; paintCube(this.cv, this.states[k], { ...this.view, zoom: this.zoom * (ghost ? 0.72 : 0.94), dim: dimBy(this.masks[k]), mark, ghost, cue, turn: a ? { move: this.moves[k], t: a.t } : this.drag ? this.drag : arrow && this.rock ? { move: arrow, t: this.rock } : null, arrow });
   }
   /* Viên được đánh dấu có nằm khuất hẳn phía sau không? Nếu có thì hiện luôn các mặt khuất. */
   hidden(mark) {
@@ -2871,26 +3118,29 @@ class Player {
     cv.addEventListener('pointerup', (e) => { if (!at || Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 7) return; const r = cv.getBoundingClientRect(), i = hitCube(r.width, r.height, { ...this.view, zoom: this.zoom * (this.ghosted ? 0.72 : 0.94), ghost: this.ghosted }, e.clientX - r.left, e.clientY - r.top); if (i >= 0) onPick(i); });
   }
   /* Bước xoay lớp gần nhất phía trước bước i, -1 nếu không có. */
-  before(i) { let k = i - 1; while (this.guard && k >= 0 && isRotation(this.moves[k])) k--; return k; }
-  step(d) {
+  before(i) { let k = i - 1; if (this.live) return k; while (this.guard && k >= 0 && isRotation(this.moves[k])) k--; return k; }
+  /* from: lớp đã được ngón tay kéo đi bao nhiêu phần. */
+  step(d, from = 0, plain = false) {
     if (this.anim) this.finish();
     if (this.tilt && d > 0) return Promise.resolve(false); // phải xác nhận cách cầm trước
     const k = d > 0 ? this.i : this.before(this.i);
     if (k < 0 || k >= this.moves.length) return Promise.resolve(false);
     if (d < 0 && (this.tilt || k !== this.i - 1)) { this.go(k); return Promise.resolve(true); } // lùi qua lần xoay cả khối
     this.at(this.i + d); this.face(); this.rock = 0; clearTimeout(this.idle);
-    const half = this.moves[k].endsWith('2') ? 1.35 : 1, dur = CALM ? 0 : (half * 620) / store.rate;
+    const half = this.moves[k].endsWith('2') ? 1.35 : 1, dur = CALM ? 0 : plain ? 240 * (1 - from) : (half * 620) / store.rate;
     return new Promise((ok) => {
-      const a = (this.anim = { k, t: d > 0 ? 0 : 1, ok, d }); let t0 = 0; this.changed();
+      const a = (this.anim = { k, t: d > 0 ? from : 1, ok, d, plain }); let t0 = 0; this.changed();
       const tick = (now) => {
         if (this.anim !== a) return; t0 ||= now;
-        const p = dur ? Math.min(1, (now - t0) / dur) : 1; a.t = d > 0 ? ease(p) : 1 - ease(p);
+        const p = dur ? Math.min(1, (now - t0) / dur) : 1; a.t = d > 0 ? from + (1 - from) * (from ? 1 - (1 - p) ** 2 : ease(p)) : 1 - ease(p);
         if (p >= 1) this.finish(); else { this.paint(); requestAnimationFrame(tick); }
       };
       requestAnimationFrame(tick);
     });
   }
-  finish() { const a = this.anim; this.anim = null; this.cue = a.d > 0 && !CALM ? 0 : 1; a.ok(true); this.land(); }
+  /* Người chơi vừa xoay thêm một bước: bỏ các bước đã lùi qua rồi nối bước mới vào. */
+  push(m) { if (this.anim) this.finish(); const n = this.i; this.moves = [...this.moves.slice(0, n), m]; this.states = [...this.states.slice(0, n + 1), applyMove(this.states[n], m)]; this.masks = [...this.masks.slice(0, n + 1), null]; }
+  finish() { const a = this.anim; this.anim = null; if (this.live && a.d < 0) { this.moves = this.moves.slice(0, this.i); this.states = this.states.slice(0, this.i + 1); } this.cue = a.d > 0 && !CALM ? 0 : 1; a.ok(true); this.land(); }
   /* asIs: khối thật vốn đã ở bước i, không phải vừa được xoay tới đó. */
   go(i, asIs) { this.stop(); if (this.anim) { const a = this.anim; this.anim = null; a.ok(true); } const k = Math.max(0, Math.min(this.moves.length, i)); if (asIs) this.i = k; else this.at(k); this.cue = 1; if (!this.sliding) this.face(); this.draw(); this.land(); }
   /* Kéo thanh trượt: chỉ xem lướt, thả tay mới hỏi cách cầm. */
@@ -2931,11 +3181,11 @@ const RATES = [0.5, 1, 1.5, 2];
 const small = matchMedia('(max-width: 900px)');
 const dockSize = new ResizeObserver(() => fitDock());
 function fitDock() { const d = [...document.querySelectorAll('.dock')].find((x) => x.offsetHeight); document.body.style.setProperty('--dock', d && small.matches ? d.offsetHeight + 'px' : '0px'); }
-function buildStage(host, id, view) {
+function buildStage(host, id, view, drag = true) {
   host.innerHTML = `<div class="cv"><canvas id="${id}Cv" aria-label="Khối 3D, kéo để xoay góc nhìn"></canvas><div class="grip" id="${id}Grip" hidden><span>Trên <i></i></span><span>Trước <i></i></span></div><button class="face0" id="${id}Face" hidden>Về góc đang cầm</button></div>
     <div><div class="now" id="${id}Now" aria-live="polite"><b id="${id}M"></b><span><span id="${id}D"></span><small id="${id}N"></small></span></div><div class="algline" id="${id}A"></div></div>
     <div class="dock" id="${id}Dock" hidden><input type="range" class="scrub" id="${id}Bar" min="0" value="0" aria-label="Bước đang xem"><div class="ctl"><button class="ib speed" id="${id}Rate" aria-label="Tốc độ" title="Tốc độ"></button><button class="ib pv" id="${id}Prev" aria-label="Lùi một bước" title="Lùi một bước">${icon('prev')}</button><button class="ib play" id="${id}Play"></button><button class="ib next" id="${id}Next" aria-label="Tiến một bước" title="Tiến một bước">${icon('next')}</button><button class="ib hide" id="${id}Ghost" aria-label="Hiện mặt khuất" title="Hiện mặt khuất">${icon('hide')}</button><button class="btn big" id="${id}Go"></button></div><button class="txt alt" id="${id}Alt" hidden></button></div>`;
-  const p = new Player($(id + 'Cv'), { view }), dock = $(id + 'Dock'); p.canGhost = true; dockSize.observe(dock);
+  const p = new Player($(id + 'Cv'), { view, drag }), dock = $(id + 'Dock'); p.canGhost = true; dockSize.observe(dock);
   $(id + 'Face').onclick = () => p.face(); p.onAway = (on) => ($(id + 'Face').hidden = !on);
   $(id + 'Prev').onclick = () => { p.stop(); p.step(-1); }; $(id + 'Next').onclick = () => { p.stop(); p.step(1); };
   $(id + 'Play').onclick = () => p.play(); $(id + 'Bar').oninput = (e) => p.slide(+e.target.value); $(id + 'Bar').onchange = (e) => p.slide(+e.target.value, true);
@@ -2949,9 +3199,9 @@ function buildStage(host, id, view) {
     $(id + 'Go').classList.toggle('soft', !!go?.[2]); if (x) { $(id + 'Go').disabled = !x.ready; $(id + 'Alt').disabled = !x.ready; dock.dataset.tilt = 1; } else if (dock.dataset.tilt) { delete dock.dataset.tilt; $(id + 'Go').disabled = $(id + 'Alt').disabled = false; } if (held && kind && !document.activeElement?.offsetHeight) (go ? $(id + 'Go') : $(id + 'Play')).focus({ preventScroll: true });
   };
   p.ui = (note, title) => {
-    const x = p.tilt, chip = $(id + 'Grip'), st = p.states[p.i]; chip.hidden = !p.guard || !p.moves.length; if (!chip.hidden) { const [a, b] = chip.querySelectorAll('i'); a.style.background = PAINT[st[4]]; b.style.background = PAINT[st[22]]; chip.setAttribute('aria-label', tt`Mặt ${COLOR[st[4]]} ở trên, mặt ${COLOR[st[22]]} ở phía trước`); }
+    const x = p.tilt, chip = $(id + 'Grip'), st = p.states[p.i]; chip.hidden = !p.guard || !(p.live || p.moves.length); if (!chip.hidden) { const [a, b] = chip.querySelectorAll('i'); a.style.background = PAINT[st[4]]; b.style.background = PAINT[st[22]]; chip.setAttribute('aria-label', tt`Mặt ${COLOR[st[4]]} ở trên, mặt ${COLOR[st[22]]} ở phía trước`); }
     if (x) { title = x.turns.length ? tt`Xoay cả khối` : tt`Cầm khối giống hình`; note = x.turns.length ? tellTurn(x.turns, grip) + ' ' + tt`Không vặn lớp nào.` : tt`Mặt ${COLOR[st[4]]} ở trên, mặt ${COLOR[st[22]]} ở phía trước.`; }
-    const m = p.moves[p.i], end = p.i >= p.moves.length, solo = end || !!title;
+    const m = p.moves[p.i] ?? p.advice, end = !m, solo = end || !!title;
     $(id + 'M').textContent = solo ? '' : m; $(id + 'M').hidden = solo; $(id + 'Now').classList.toggle('solo', solo);
     $(id + 'D').textContent = title ? title : end ? tr(p.moves.length ? p.endText || 'Xong' : p.idleText || '') : describeMove(m);
     $(id + 'N').textContent = note || '';
@@ -2985,13 +3235,13 @@ async function heroLoop() {
   hero.busy = false;
 }
 function showHome() {
-  const s = store.mode === 'wish' ? store.wish?.cube : store.cube, left = !!s && !isSolved(s);
+  const s = store.mode === 'wish' ? store.wish?.cube : store.mode === 'coach' ? store.coach?.cube : store.cube, left = !!s && !isSolved(s);
   $('resume').hidden = !left; heroLoop();
 }
 $('goScan').onclick = () => newScan();
 $('goEdit').onclick = () => { setNet(store.cube || SOLVED); go('mau'); };
-$('goRandom').onclick = () => openCube(randomState());
-$('resume').onclick = () => go(store.mode === 'wish' ? 'chuyen-o' : 'loi-giai');
+$('goRandom').onclick = () => openCube(randomState(), true);
+$('resume').onclick = () => go({ wish: 'chuyen-o', coach: 'kem' }[store.mode] || 'loi-giai');
 const newScan = () => { startScan(); go('quet'); };
 
 /* ====================================================================
@@ -3264,15 +3514,16 @@ $('scr').onkeydown = (e) => { if (e.key === 'Enter') $('scrGo').click(); };
    Một khối, ba cách giải
    Khối trên màn hình luôn là khối trên tay: đổi cách giải thì đi tiếp từ đúng trạng thái đang hiện.
    ==================================================================== */
-const MODES = { new: 'Người mới', pro: 'Chuyên gia', wish: 'Tự chọn ô' };
+const MODES = { new: 'Người mới', pro: 'Chuyên gia', wish: 'Tự chọn ô', coach: 'Kèm 1-1' };
 const upright = (s) => applyAlg(s, Wish.hold(s, SOLVED)); // cầm trắng ở trên, xanh lá phía trước
 function drawModes() {
   document.querySelectorAll('.mode').forEach((box) => box.replaceChildren(...Object.keys(MODES).map((k) => { const b = el('button', { textContent: tr(MODES[k]), onclick: () => switchMode(k) }); b.setAttribute('aria-pressed', store.mode === k); return b; })));
 }
-function openCube(state) { grip = null; store.origin = upright(state); wish.log = []; enter(store.mode, store.origin); }
-function enter(mode, state) { store.mode = mode; save(); drawModes(); if (mode === 'wish') openWish(state); else openSolve(state); }
+/* virtual: khối chỉ có trên màn hình, không ai cầm khối thật. */
+function openCube(state, virtual = false) { grip = null; coach.virtual = virtual; if (coach.sync) return syncCoach(upright(state)); store.origin = upright(state); wish.log = []; enter(store.mode, store.origin); }
+function enter(mode, state) { store.mode = mode; save(); drawModes(); if (mode === 'wish') openWish(state); else if (mode === 'coach') openCoach(state); else openSolve(state); }
 /* Trạng thái đang hiện trên khối 3D. */
-const onScreen = () => (!$('v-wish').hidden ? (wish.phase === 'try' ? wish.cube : wp.states[wp.i]) : sol.plan ? sol.cube : sp.states[sp.i]);
+const onScreen = () => (!$('v-coach').hidden ? (coach.drill ? store.origin || SOLVED : coach.phase === 'play' ? cp.states[cp.i] : coach.cube) : !$('v-wish').hidden ? (wish.phase === 'try' ? wish.cube : wp.states[wp.i]) : sol.plan ? sol.cube : sp.states[sp.i]);
 function switchMode(k) {
   if (store.mode === k) return; let s = upright(onScreen());
   if (isSolved(s) && store.origin && !isSolved(store.origin)) { s = store.origin; toast(tt`Khối 3D đã về trạng thái lúc vừa quét.`); }
@@ -3724,7 +3975,7 @@ const WRONG = {
   miss: (n) => tt`Bỏ sót bước ${n}`, back: (n) => tt`Bước ${n} xoay ngược chiều`, half: (n) => tt`Bước ${n} mới xoay một phần tư`,
 };
 function openFix() {
-  const p = $('v-wish').hidden ? sp : wp, i = p.i, now = p.states[i], no = (k) => Fix.layers(p.moves.slice(0, k)) + 1; p.stop();
+  const p = !$('v-coach').hidden ? cp : $('v-wish').hidden ? sp : wp, i = p.i, now = p.states[i], no = (k) => Fix.layers(p.moves.slice(0, k)) + 1; p.stop();
   // mọi hình đều cầm cùng một kiểu với khối đang hiện, để chỉ còn phải so màu
   let list = [...Fix.guesses(p.states, p.moves, i), { id: 'same', state: now }].map((g) => ({ ...g, look: applyAlg(g.state, Wish.hold(g.state, now)) })), asked = 0;
   const show = () => {
@@ -3739,9 +3990,10 @@ function openFix() {
     $('fixScan').textContent = list.length ? tt`Không giống, quét lại` : tt`Quét lại`; $('fixScan').classList.toggle('soft', !!list.length);
     $('fixList').replaceChildren(...list.slice(0, 6).map((g) => { const cv = el('canvas'); onSize(cv, () => paintCube(cv, g.look, { ghost: true, zoom: 0.76, shadow: false })); return el('button', { className: 'tile', look: g.look, onclick: async () => { if (g.id !== 'same') { grip = Fix.gripOf(now); $('fixList').querySelectorAll('button').forEach((b) => (b.disabled = true)); await startFix(p, g, no(g.k)); } $('fix').close(); } }, cv, WRONG[g.id](g.k === undefined ? 0 : no(g.k))); }));
   };
-  $('fixScan').onclick = () => { $('fix').close(); newScan(); }; $('fix').showModal(); $('fix').scrollTop = 0; show();
+  $('fixScan').onclick = () => { $('fix').close(); p === cp ? syncScan() : newScan(); }; $('fix').showModal(); $('fix').scrollTop = 0; show();
 }
 async function startFix(p, g, no) {
+  if (p === cp) return adoptReal(g);
   const prev = p === sp ? 'solve' : wish.phase, home = p.states[g.k];
   if (!g.undo.length) { p.go(g.k, true); return toast(tt`Làm lại từ bước này là khối khớp hình.`); }
   if (prev === 'solve' && store.mode === 'pro' && turnsOf(g.undo) > 3) { openSolve(upright(g.state)); return toast(tt`Đây là lời giải mới, tính từ khối đang có trên tay bạn.`); }
@@ -3924,6 +4176,393 @@ function showDrill() {
 }
 $('set').value = store.set; $('set').onchange = (e) => { store.set = e.target.value; save(); nextDrill(); };
 
+
+/* ====================================================================
+   Kèm 1-1: chơi cùng chuyên gia
+   read (đọc sáu mặt, chọn mặt bắt đầu) -> plan (nhận định, hướng giải) -> play (từng mục tiêu nhỏ) -> done (nhận xét).
+   Người chơi tự xoay trước: vuốt một lớp trên khối 3D. Bí thì bấm bóng đèn, mỗi lần bấm mở thêm một nấc, tối đa bốn nấc.
+   Mỗi mục tiêu ghi lại nấc đã mở, số lần xoay, số lần nhầm và thời gian; cuối ván chấm từng kỹ năng từ những số đó.
+   ==================================================================== */
+const cp = buildStage($('coachStage'), 'kc', view3d, false); cp.live = true;
+/* goal: mục tiêu đang làm (Coach.goal), kèm at là bước bắt đầu mục tiêu và base là bước bắt đầu kế hoạch. rec: sổ ghi của mục tiêu đang làm.
+   lead: đang cầm tay chỉ việc, q là những bước còn lại. virtual: khối chỉ có trên màn hình. drill: đang tập riêng một chặng. */
+const coach = { cube: null, phase: 'read', start: '', faces: null, goal: null, rec: null, lead: null, look: 0, log: [], drill: null, virtual: false, sync: false, say: '', lang: '', clock: 0 };
+const SKILLS = {
+  read: ['Đọc sáu mặt', 'cau-tao', 'Trước khi xoay, tập đếm số cạnh đúng của từng mặt. Cạnh chỉ đúng khi màu bên hông cũng khớp tâm mặt bên.'],
+  cross: ['Chữ thập đáy', 'chu-thap-trang', 'Tập nhìn trước: tìm cạnh, đoán nó cần mấy lần xoay để về đáy, rồi mới động tay.'],
+  corners: ['Góc tầng một', 'goc-trang', 'Tập nhận ra ba thế của góc: ô màu đáy nhìn sang bên, nhìn về bạn, hoặc ngửa lên. Mỗi thế có một cách thả riêng.'],
+  middle: ['Tầng giữa', 'tang-giua', 'Tập khớp màu bên hông với tâm trước, rồi mới quyết định đẩy cạnh sang phải hay sang trái.'],
+  ycross: ['Chữ thập trên', 'chu-thap-vang', 'Tập nhận ra chấm, chữ L và vạch thẳng, và cầm đúng hướng trước khi làm công thức.'],
+  yedges: ['Khớp cạnh trên', 'canh-vang', 'Tập xoay thử tầng trên để tìm hai cạnh cùng khớp tâm, rồi cầm hai cạnh đó ở phía sau và bên phải.'],
+  ycorners: ['Đặt góc trên', 'goc-vang', 'Tập tìm góc đã đủ ba màu của ba mặt quanh nó, và giữ góc đó ở phía trước, bên phải.'],
+  ytwist: ['Xoay góc trên', 'xoay-goc', 'Tập làm trọn bốn bước hai lần rồi mới xoay tầng trên. Không xoay cả khối giữa chừng.'],
+};
+const MARK = ['Cần rèn', 'Gần đạt', 'Đạt'], LEVEL = ['', 'Sơ lược', 'Sâu hơn', 'Chi tiết', 'Cầm tay chỉ việc'];
+const OPP = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' }, cs = () => cp.states[cp.i];
+
+/* ---------- Bóng đèn ---------- */
+const bulb = el('button', { className: 'bulb', id: 'kcBulb', innerHTML: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="glass" d="M8.600 15.200A6.300 6.300 0 1 1 15.400 15.200c-.7.6-.9 1.200-.9 1.900h-5c0-.7-.2-1.300-.9-1.900z"/><path d="M9.800 20h4.400"/></svg><span><i></i><i></i><i></i><i></i></span>', onclick: () => openHint() });
+$('kcNext').before(bulb);
+const levelNow = () => (coach.phase === 'read' ? coach.level || 0 : coach.rec?.level || 0);
+function openHint() {
+  const l = levelNow(); if (l > 3 || cp.tilt || !['read', 'play'].includes(coach.phase) || (coach.phase === 'read' && !coach.faces)) return;
+  if (coach.phase === 'read') coach.level = l + 1; else { freshen(l); coach.rec.level = l + 1; if (l === 3) takeLead(); }
+  coach.look = l + 1; coach.say = ''; navigator.vibrate?.(8); saveCoach(); drawCoach(); cp.land();
+  requestAnimationFrame(() => $('kHint').scrollIntoView({ block: 'nearest', behavior: CALM ? 'auto' : 'smooth' }));
+}
+
+/* ---------- Mở, lưu và mở lại một ván ---------- */
+function openCoach(state) {
+  if (coach.phase === 'play' && !coach.drill && coach.goal && upright(cs()) === state) return go('kem');
+  Object.assign(coach, { cube: state, phase: 'read', start: '', faces: null, goal: null, rec: null, lead: null, look: 0, level: 0, log: [], drill: null, say: '' }); saveCoach(); go('kem');
+}
+function saveCoach() {
+  if (coach.drill) return; const { cube, phase, start, level, log, virtual, goal: g, rec } = coach;
+  store.coach = { cube: phase === 'play' ? upright(cs()) : phase === 'done' ? SOLVED : cube, phase, start, level, log, virtual, ...(phase === 'play' && g ? { base: cp.states[g.base], moves: cp.moves.slice(g.base, cp.i), at: g.at - g.base, step: g.step || 0, rec } : { read: cube }) }; save();
+}
+function wakeCoach() {
+  const w = store.coach; if (!w?.cube || w.phase === 'done') return false;
+  Object.assign(coach, { cube: w.cube, phase: w.phase, start: w.start, level: w.level || 0, look: w.level || 0, log: w.log || [], virtual: !!w.virtual, faces: null, drill: null, lead: null, say: '' });
+  if (w.phase !== 'play') return true;
+  cp.guard = !w.virtual; cp.load(w.base, w.moves, { idx: w.moves.length }); coach.rec = w.rec; coach.look = w.rec.level; coach.goal = { base: 0, at: w.at, step: w.step }; remake(); if (coach.rec.level > 3) takeLead(); return true;
+}
+/* Dựng lại mục tiêu từ trạng thái gốc: dùng khi mở lại trang và khi đổi ngôn ngữ. */
+function remake() {
+  const { base, at, step = 0 } = coach.goal; let g = Coach.goal(cp.states[base], COLOR, coach.start); for (let k = 0; k < step; k++) g = Coach.nextTwist(g);
+  coach.goal = { ...g, base, at }; coach.lang = LANG;
+}
+function drawCoach() {
+  cp.guard = !coach.virtual && !coach.drill; cp.loose = () => coach.phase !== 'play';
+  const ph = coach.phase, play = ph === 'play'; if (play && coach.lang !== LANG) { remake(); coach.say = ''; }
+  $('v-coach').dataset.phase = ph; $('kMode').hidden = play || ph === 'done'; $('kRail').hidden = $('kEye').hidden = !play; $('kBody').hidden = play;
+  if (ph !== 'done') $('title').textContent = coach.drill ? tt`Tập riêng` : tr(TITLE.kem); $('kP').hidden = false; cp.needGhost = () => ph === 'play' && coach.ghost;
+  ({ read: drawRead, plan: drawPlan, play: drawPlay, done: drawDone })[ph](); $('kSay').hidden = !coach.say; $('kSay').textContent = coach.say; drawHint(); lamp();
+}
+const lamp = () => { const l = levelNow(); bulb.dataset.n = l; bulb.disabled = l > 3 || !!cp.tilt; bulb.setAttribute('aria-label', l > 3 ? tt`Đã mở đủ bốn nấc gợi ý` : tt`Mở gợi ý nấc ${l + 1} trên 4`); bulb.title = bulb.getAttribute('aria-label'); };
+/* Thẻ gợi ý: nấc mới thay chỗ nấc cũ, bấm số để xem lại nấc đã mở. */
+function drawHint() {
+  const l = levelNow(), on = l > 0 && (coach.phase === 'read' || coach.phase === 'play'), k = Math.min(coach.look || l, l); $('kHint').hidden = !on; if (!on) return;
+  $('kHintT').textContent = tr(LEVEL[k]); $('kHintN').replaceChildren(...[1, 2, 3, 4].map((n) => { const b = el('button', { textContent: n, disabled: n > l, onclick: () => { coach.look = n; drawHint(); } }); b.setAttribute('aria-pressed', n === k); b.setAttribute('aria-label', tt`Nấc ${n}: ${tr(LEVEL[n])}`); return b; }));
+  $('kHintB').replaceChildren(...(coach.phase === 'read' ? readHint(k) : playHint(k)).filter(Boolean));
+}
+const say = (t, cls = '') => txt('p', t, cls);
+
+/* ---------- 1. Đọc sáu mặt ---------- */
+const kFace = (f) => coach.faces.find((x) => x.face === f);
+async function drawRead() {
+  const { cube } = coach, done = isSolved(cube);
+  $('kT').textContent = done ? tt`Khối này đã giải xong.` : coach.faces ? tt`Bạn thấy nên bắt đầu từ mặt nào?` : tt`Đang xem sáu mặt…`;
+  $('kP').textContent = done ? tt`Hãy xáo khối rồi quét lại, mình chơi cùng bạn từ đầu.` : coach.faces ? tt`Ô tâm không bao giờ đổi chỗ, nên tên của mỗi mặt là màu tâm. Hãy chọn mặt đã gần xong nhất.` : '';
+  cp.load(coach.start ? applyAlg(cube, FACE_FRONT[coach.start]) : cube, []); cp.idleText = coach.start ? tt`Mặt ${COLOR[coach.start]} đang ở phía trước` : tt`Kéo khối để xem đủ sáu mặt`;
+  if (done) { $('kBody').replaceChildren(); cp.dock('ask', [tt`Quét khối khác`, newScan], [tt`Thử một khối ngẫu nhiên`, () => openCube(randomState(), true)]); return cp.ui(''); }
+  const l = coach.level;
+  $('kBody').replaceChildren(el('div', { className: 'faces' }, ...FACES.split('').map((k, i) => {
+    const pic = el('i'), x = coach.faces && kFace(k), b = el('button', { className: 'face', disabled: !x, onclick: () => { coach.start = k; saveCoach(); drawCoach(); } }, pic, txt('span', cap(COLOR[k])));
+    for (let j = 0; j < 9; j++) { const u = el('u'); u.style.background = PAINT[cube[i * 9 + j]]; pic.append(u); }
+    if (l > 2 && x) b.append(txt('small', tt`${x.edges + x.corners} viên đúng`), txt('small', tt`chữ thập: ${x.cross} lần`)); if (l > 3 && k === coach.best) b.append(txt('em', tt`Nên chọn`));
+    b.setAttribute('aria-pressed', k === coach.start); return b;
+  })));
+  cp.dock(coach.faces ? 'ask lamp' : '', [coach.start ? tt`Bắt đầu từ mặt ${COLOR[coach.start]}` : tt`Chọn một mặt`, pickStart]); $('kcGo').disabled = !coach.start; cp.ui('');
+  if (coach.faces) return;
+  const faces = await ask('analyze', { state: cube, names: COLOR }); if (coach.cube !== cube || coach.faces) return;
+  coach.faces = faces; coach.best = faces.reduce((a, b) => (b.moves < a.moves ? b : a)).face; if (['read', 'plan'].includes(coach.phase) && !$('v-coach').hidden) drawCoach();
+}
+function readHint(k) {
+  if (!coach.faces) return []; const b = kFace(coach.best);
+  return [
+    () => [say(tt`Chỉ cần nhìn bốn ô cạnh của mỗi mặt, bỏ qua các góc. Mặt nào có nhiều ô cạnh trùng màu tâm thì dễ làm chữ thập hơn.`)],
+    () => [say(tt`Một cạnh chỉ thật sự đúng khi màu bên hông cũng khớp tâm mặt bên. Kéo khối để nhìn màu bên hông của từng cạnh.`)],
+    () => [say(tt`Dưới mỗi mặt là số viên đã đúng chỗ và số lần xoay để xong chữ thập. Chữ thập luôn làm trước, nên hãy chọn mặt cần ít lần mà có sẵn nhiều viên.`)],
+    () => [say(tt`Nên chọn mặt ${COLOR[b.face]}: ${factsOf(b)}. Tính cả ba tầng thì khoảng ${b.moves} lần xoay, ít nhất trong sáu mặt.`)],
+  ][k - 1]();
+}
+const factsOf = (x) => [x.edges + x.corners ? tt`đã có sẵn ${x.edges + x.corners} viên đúng chỗ` : '', x.cross ? tt`chữ thập cần ${x.cross} lần xoay` : tt`chữ thập đã xong`].filter(Boolean).join(', ');
+/* Người chơi chỉ nhìn được chữ thập và các góc, không tính nổi cả ba tầng. Chọn hợp lý theo những gì nhìn thấy thì không tính là nhầm. */
+const byEye = (x) => x.cross + 6 * (4 - x.corners);
+const fairPick = () => { const me = kFace(coach.start); return me.moves - kFace(coach.best).moves <= 10 || byEye(me) <= Math.min(...coach.faces.map(byEye)) + 2; };
+function pickStart() {
+  coach.log = [{ id: 'read', level: coach.level, slips: fairPick() ? 0 : 1, turns: 0, par: 0, secs: 0 }]; coach.phase = 'plan'; coach.look = 0; saveCoach(); drawCoach(); toTop();
+}
+
+/* ---------- 2. Nhận định và hướng giải ---------- */
+function drawPlan() {
+  if (!coach.faces) { $('kT').textContent = tt`Đang xem sáu mặt…`; $('kP').textContent = ''; $('kBody').replaceChildren(); return drawRead(); }
+  const me = kFace(coach.start), best = kFace(coach.best), more = me.moves - best.moves, sum = (...ids) => me.stages.filter((s) => ids.includes(s.id)).reduce((t, s) => t + turnsOf(s.groups.flatMap((g) => g.moves)), 0);
+  $('kT').textContent = !more ? tt`Chọn chuẩn rồi.` : fairPick() ? tt`Chọn ổn đấy.` : tt`Mặt này làm được, nhưng hơi xa.`;
+  $('kP').textContent = tt`Mặt ${COLOR[me.face]}: ${factsOf(me)}.` + (more <= 10 ? '' : ' ' + (fairPick() ? tt`Nhìn bằng mắt thì chọn vậy là hợp lý. Tính kỹ cả ba tầng thì mặt ${COLOR[best.face]} ngắn hơn khoảng ${more} lần xoay.` : tt`Mặt ${COLOR[best.face]} gần hơn khoảng ${more} lần xoay: ${factsOf(best)}.`));
+  const row = (a, n, c) => el('li', {}, txt('b', a), txt('strong', n ? tt`Khoảng ${n} lần xoay` : tt`Đã xong sẵn`), txt('span', c)), D = COLOR[me.face], U = COLOR[OPP[me.face]];
+  const how = el('details', { open: store.games.length < 2 }, txt('summary', tt`Cách chơi`), el('div', { className: 'tips' }, ...[
+    coach.virtual ? [tt`Bạn xoay trước.`, tt`Vuốt một lớp trên khối 3D để xoay lớp đó.`] : [tt`Bạn xoay trước.`, tt`Xoay khối thật, rồi vuốt đúng lớp đó trên khối 3D để mình theo kịp.`],
+    [tt`Muốn đổi cách cầm.`, tt`Kéo ngang ở phía ngoài khối 3D.`],
+    [tt`Bí thì bấm bóng đèn.`, tt`Mỗi lần bấm mở thêm một nấc: sơ lược, sâu hơn, chi tiết, rồi cầm tay chỉ việc. Càng ít nấc càng giỏi.`],
+    matchMedia('(hover:hover)').matches && [tt`Dùng bàn phím cũng được.`, tt`Bấm U, D, R, L, F, B để xoay, giữ Shift để xoay ngược, H để mở gợi ý.`],
+  ].filter(Boolean).map((x) => el('p', {}, txt('b', x[0]), ' ' + x[1]))));
+  $('kBody').replaceChildren(txt('h3', tt`Hướng giải: xây từ dưới lên, ba tầng`), el('ol', { className: 'route' },
+    row(tt`Tầng một`, sum('cross', 'corners'), tt`Chữ thập ${D} ở đáy, rồi bốn góc ${D}.`), row(tt`Tầng giữa`, sum('middle'), tt`Bốn cạnh không có màu ${U}.`),
+    row(tt`Tầng trên`, sum('ycross', 'yedges', 'ycorners', 'ytwist'), tt`Chữ thập ${U}, khớp cạnh, đặt góc, cuối cùng xoay góc.`)), how);
+  cp.load(applyAlg(coach.cube, FACE_FRONT[coach.start]), []); cp.idleText = tt`Mặt ${COLOR[coach.start]} đang ở phía trước`;
+  cp.dock('ask', [tt`Vào giải`, startPlay], more > 10 ? [tt`Đổi sang mặt ${COLOR[coach.best]}`, () => { coach.start = coach.best; saveCoach(); drawCoach(); toTop(); }] : null); $('kcGo').disabled = false; cp.ui('');
+}
+function startPlay() {
+  Object.assign(coach, { phase: 'play', goal: null, lead: null }); cp.guard = !coach.virtual; cp.advice = null; cp.load(applyAlg(coach.cube, Human.TO_BOTTOM[coach.start]), []); coach.say = ''; aim(); drawCoach(); cp.land(); toTop();
+}
+/* Đặt mục tiêu mới từ trạng thái ở bước i. */
+function aim(i = cp.i, keep) {
+  const g = Coach.goal(cp.states[i], COLOR, coach.start); coach.lead = null; cp.advice = null; if (!g) return false;
+  coach.goal = { ...g, base: i, at: i }; coach.lang = LANG; if (!keep) { coach.rec = { level: 0, turns: 0, slips: 0, secs: 0 }; coach.look = 0; } coach.clock = performance.now(); saveCoach(); return true;
+}
+
+/* ---------- 3. Giải cùng nhau ---------- */
+const lost = () => { const g = coach.goal; return !coach.lead && Fix.layers(cp.moves.slice(g.at, cp.i)) > Math.max(g.par * 2 + 4, 10) && !Coach.intact(g, cs(), coach.start); };
+function goalText(g) {
+  const D = COLOR[coach.start], U = COLOR[OPP[coach.start]];
+  return {
+    cross: () => tt`Đưa thêm một cạnh ${D} về đáy.`, corners: () => (g.task.goal ? tt`Đặt thêm một góc ${D} vào tầng một.` : tt`Lấy một góc ${D} đang kẹt ra.`), middle: () => (g.task.goal ? tt`Đưa thêm một cạnh vào tầng giữa.` : tt`Lấy một cạnh đang kẹt ra.`),
+    ycross: () => (g.got ? tt`Hoàn thành chữ thập ${U}.` : tt`Lật cho hai cạnh ${U} ngửa lên.`), yedges: () => (g.u ? tt`Khớp cả bốn cạnh ${U} với tâm bên hông.` : tt`Tạo ra hai cạnh ${U} kề nhau cùng khớp tâm.`),
+    ycorners: () => (g.got ? tt`Đưa cả bốn góc ${U} về chỗ.` : tt`Đưa một góc ${U} về đúng chỗ.`), ytwist: () => (g.task.piece ? tt`Xoay cho góc ${nameOf(g.task.piece)} ngửa ô ${U} lên.` : tt`Xoay tầng trên cho khớp là xong khối.`),
+  }[g.id]();
+}
+const nameOf = (piece) => [...piece].map((c) => COLOR[c]).join('\u00a0– ');
+function drawPlay() {
+  const g = coach.goal, n = Coach.STAGES.indexOf(g.id), first = !coach.log.some((x) => x.id === g.id);
+  $('kRail').replaceChildren(...Coach.STAGES.map((_, i) => { const b = el('i'); b.className = i < n ? 'past' : i === n ? 'on' : ''; return b; }));
+  $('kStage').textContent = g.stage.title; $('kCount').textContent = n < 3 ? tt`Đã xong ${g.got}/4` : tt`Chặng ${n + 1}/7`;
+  $('kT').textContent = goalText(g); $('kP').textContent = first ? g.stage.about : ''; $('kP').hidden = !first || coach.rec.level > 0;
+  follow4(); tellNow();
+}
+/* Gợi ý theo nấc cho mục tiêu đang làm. */
+function playHint(k) {
+  const g = coach.goal, t = g.task, s = cs(), name = t.piece && nameOf(t.piece), out = [];
+  const L1 = {
+    cross: () => tt`Làm cạnh ${name} trước. Tìm nó trên khối, rồi nghĩ cách đưa nó về cạnh tâm ${COLOR[t.piece[1]]}.`,
+    corners: () => (t.goal ? tt`Làm góc ${name} trước. Cho nó đứng ngay phía trên chỗ của nó, rồi thả xuống.` : tt`Tầng trên không còn góc nào dùng được. Đẩy một góc đang nằm sai ở dưới lên trước.`),
+    middle: () => (t.goal ? tt`Làm cạnh ${name} trước. Cho ô bên hông khớp màu với tâm, rồi đẩy cạnh vào khe.` : tt`Tầng trên không còn cạnh nào dùng được. Đẩy một cạnh đang nằm sai ở tầng giữa lên trước.`),
+    ycross: () => tt`Chỉ nhìn các cạnh ngửa lên ở mặt trên. Chúng tạo thành hình gì: một chấm, chữ L hay vạch thẳng?`,
+    yedges: () => tt`Xoay thử tầng trên và đếm số cạnh khớp tâm. Tìm lúc có hai cạnh khớp cùng lúc: chúng kề nhau hay đối diện nhau?`,
+    ycorners: () => tt`Tìm góc đã có đủ ba màu của ba mặt quanh nó. Chưa đúng chiều cũng không sao.`,
+    ytwist: () => (t.piece ? tt`Đưa góc cần xoay về phía trước, bên phải, rồi xoay nó tại chỗ. Tầng dưới sẽ tạm rối, đừng lo.` : tt`Mọi góc đã đúng chiều. Chỉ còn tầng trên lệch so với tâm.`),
+  };
+  if (k === 1) out.push(say(L1[g.id]()));
+  if (k === 2) {
+    if (t.piece && 'cross corners middle'.includes(g.id)) {
+      const { at, home } = trace(s, t.piece); out.push(say(!t.goal ? tt`Viên khung hồng đang kẹt ở ${placeOf(at)}.` : at === home ? tt`Viên khung hồng đang ở đúng chỗ nhưng ngược màu.` : tt`Viên khung hồng đang ở ${placeOf(at)}. Chỗ của nó là chấm trắng, ở ${placeOf(home)}.`));
+      if (t.goal) out.push(say(g.id === 'cross' ? tt`Tìm một lớp chứa cả viên hồng lẫn chấm trắng.` : g.id === 'corners' ? tt`Xoay tầng trên để đưa hai chỗ thẳng cột với nhau, rồi xem ô ${COLOR[coach.start]} của góc nhìn về đâu.` : tt`Ô bên hông của viên hồng phải trùng màu với tâm ngay dưới nó, trước khi đẩy sang khe.`));
+    } else out.push(say(t.title ? t.title + '. ' + t.see : t.see));
+  }
+  if (k > 2 && g.swap) out.push(say(tt`Từ chỗ đang đứng, làm viên ${name} dễ hơn. Mình đổi sang viên này nhé.`));
+  if (k === 3) {
+    const turn = Wish.hold(s, cp.states[g.at]), parts = t.parts.filter((p) => p.note); if (t.why) out.push(say(t.why));
+    out.push(el('ol', {}, ...(turn && !coach.lead ? [txt('li', tt`Cầm khối với mặt ${COLOR[cp.states[g.at][22]]} ở phía trước.`)] : []), ...parts.map((p) => el('li', {}, p.note, ...(p.moves.some(isRotation) || (p.moves.length < 2 && p.moves[0][0] === 'U') ? [] : [' ', txt('b', p.moves.join(' '))])))));
+    if (!coach.lead && !Coach.intact(g, s, coach.start)) out.push(say(tt`Các bước này tính từ lúc bắt đầu mục tiêu, còn khối đang ở giữa chừng.`));
+  }
+  if (k === 4) {
+    const q = coach.lead?.q || [], parts = t.parts.filter((p) => p.moves.length); let left = q.length, j = parts.length; for (let sum = 0; j > 0 && sum < left; ) sum += parts[--j].moves.length;
+    const over = left > parts.reduce((x, p) => x + p.moves.length, 0), odd = coach.lead?.oops;
+    out.push(say(coach.busy ? tt`Đang tìm…` : odd ? tt`Lần vừa rồi khác mũi tên. Không sao, mũi tên mới sẽ gỡ lại.` : over ? tt`Trước hết gỡ những lần xoay vừa rồi, rồi làm lại từ đầu mục tiêu.` : parts[j]?.note || tt`Làm theo từng mũi tên.`));
+    const n = Fix.layers(q); if (n) out.push(say(tt`Còn ${n} lần xoay.`, 'dim'));
+  }
+  return out;
+}
+/* Mũi tên trên khối và dòng chữ dưới khối theo bước đang được dẫn. */
+function follow4() { const m = coach.lead?.q[0]; cp.advice = m && !isRotation(m) ? m : null; }
+function tellNow() {
+  if (coach.phase !== 'play') return; const { goal: g, lead } = coach, n = Fix.layers(cp.moves.slice(g.at, cp.i)), far = lost(), no = coach.log.length - (coach.drill ? 0 : 1);
+  cp.dock(lead ? 'play lead' : 'play', lead?.q.length ? [tt`Đã xoay`, () => lead.q.length && twist(lead.q[0])] : null, far || (!lead && n && (n > 5 || coach.rec.level === 3) && !Coach.intact(g, cs(), coach.start)) ? [tt`Dẫn mình về đầu mục tiêu`, leadHome] : null);
+  if (!cp.tilt) $('kcGo').disabled = !!coach.busy;
+  const start = coach.virtual || coach.drill ? tt`Vuốt một lớp trên khối để xoay.` : tt`Xoay khối thật, rồi vuốt lớp đó trên hình.`;
+  if (lead) cp.ui(lead.home ? tt`Đang về đầu mục tiêu, còn ${Fix.layers(lead.q)} lần xoay` : tt`Xoay xong thì bấm Đã xoay`, cp.advice ? '' : coach.busy ? tt`Đang tìm…` : ' ');
+  else cp.ui(far ? tt`Đã xoay ${n} lần và phần đã xong đang rối. Về đầu mục tiêu sẽ dễ hơn.` : n ? tt`Đã xoay ${n} lần` : no < 1 ? start : no === 1 ? tt`Kéo ngang ở ngoài khối để đổi cách cầm.` : coach.virtual || coach.drill ? '' : tt`Khối thật giống hình này chứ?`, tt`Đến lượt bạn`);
+  $('kcPrev').disabled = !n || !!cp.tilt || !!coach.busy; lamp();
+}
+/* Viên đang tìm hoặc chỗ đến nằm khuất thì hiện luôn các mặt khuất. Chỉ tính lại khi khối đứng yên để hình không phóng to thu nhỏ giữa lúc xoay. */
+cp.hidden = () => false; cp.watch = [PINK, WHITE];
+const seeAll = () => { if (cp.anim || cp.drag) return; const m = !coach.lead && !cp.tilt && cp.marks(cp.i); coach.ghost = !!m && Player.prototype.hidden.call({ view: VIEW, watch: cp.watch }, m); };
+cp.onChange = () => { if (coach.phase !== 'play' || !coach.goal?.id) return; seeAll(); tellNow(); if (!cp.anim && levelNow() > 1) drawHint(); };
+cp.marks = (k) => {
+  if (coach.phase === 'read' || coach.phase === 'plan') {
+    if (!coach.start || (coach.phase === 'read' && coach.level < 3)) return null;
+    const n = Human.norm(cp.states[0]), ok = PIECES.filter((p) => p.some((i) => FACELETS[i].face === 'F') && p.every((i) => n[i] === FACELETS[i].face)).flat(); return (i) => (ok.includes(i) ? PINK : null);
+  }
+  const t = coach.phase === 'play' && coach.goal?.task; if (!t || !t.piece || coach.rec.level < 2 || coach.lead?.home) return null;
+  const { at, home } = trace(cp.states[k], t.piece); return (i) => (at.includes(i) ? PINK : t.goal && home.includes(i) ? WHITE : null);
+};
+
+/* Đã xoay vài lần mà chưa làm rối gì thì tính lại cách làm từ chỗ đang đứng, để gợi ý khớp với khối trước mặt.
+   Nấc 1 đã nói tên một viên thì nấc 2 không tự đổi sang viên khác; từ nấc 3 trở đi đổi thì có báo. */
+function freshen(l) {
+  const g = coach.goal; if (g.track || cp.i === g.at || coach.lead || !Coach.intact(g, cs(), coach.start)) return;
+  const f = Coach.goal(cs(), COLOR, coach.start), same = f.task.piece === g.task.piece; if (l && !same && l < 2) return;
+  coach.goal = { ...f, base: cp.i, at: cp.i, par: Math.max(g.par, f.par), swap: l > 1 && !same };
+}
+/* Đường về đầu mục tiêu: gỡ ngược từng lần xoay, dài quá thì tìm đường khác ngắn hơn. */
+async function wayBack() {
+  const a = cp.states[coach.goal.at], undo = simplify(invAlg(cp.moves.slice(coach.goal.at, cp.i))); if (Fix.layers(undo) <= 14) return undo;
+  const from = cs(); coach.busy = true; drawCoach(); const r = await ask('path', { from, to: a }); coach.busy = false; const m = [...r.hold, ...r.moves];
+  return cs() !== from || Fix.layers(m) >= Fix.layers(undo) ? undo : m;
+}
+/* Nấc 4: dẫn từng bước từ đúng chỗ người chơi đang đứng. */
+async function takeLead() {
+  const g = coach.goal, s0 = cp.states[g.at], hold = g.track ? parseAlg(Wish.hold(s0, g.track[g.step].from)) : [], plan = [...hold, ...g.moves], key = (coach.lead = { q: [] });
+  const back = cp.i === g.at ? [] : await wayBack(); if (coach.lead !== key || coach.goal !== g) return;
+  key.q = simplify([...back, ...plan]); settle(); drawCoach(); cp.land();
+}
+async function leadHome() {
+  const g = coach.goal, key = (coach.lead = { q: [], home: true }); coach.rec.slips++; const q = await wayBack(); if (coach.lead !== key || coach.goal !== g) return;
+  key.q = q; coach.say = ''; settle(); drawCoach(); cp.land();
+}
+/* Bước tiếp theo là xoay cả khối thì đổi hình ngay, trình phát sẽ dừng lại hỏi cách cầm; khối chỉ có trên màn hình thì tự xoay. */
+function settle() {
+  const { lead } = coach; if (!lead || cp.anim || coach.phase !== 'play') return; let any = false;
+  while (lead.q.length && isRotation(lead.q[0])) { const m = lead.q.shift(); cp.push(m); any = true; if (!cp.guard) { follow4(); cp.step(1).then(settle); return; } cp.i++; }
+  if (lead.home && !lead.q.length) { coach.lead = null; coach.say = tt`Khối đã về đầu mục tiêu. Bạn thử lại nhé.`; if (coach.rec.level > 3) coach.lead = { q: simplify([...(coach.goal.track ? parseAlg(Wish.hold(cs(), coach.goal.track[coach.goal.step].from)) : parseAlg(Wish.hold(cs(), cp.states[coach.goal.at]))), ...coach.goal.moves]) }; saveCoach(); drawCoach(); if (coach.lead) return settle(); }
+  follow4(); if (any) { saveCoach(); cp.land(); } else { tellNow(); cp.hint(); }
+}
+
+/* Người chơi vừa xoay một lớp. */
+function twist(m, from = 0, plain = false) {
+  if (coach.phase !== 'play' || cp.tilt || coach.busy) return; if (cp.anim) cp.finish(); if (cp.tilt) return;
+  cp.push(m); tally(m, cp.i + 1); cp.step(1, from, plain).then(settle); saveCoach();
+}
+const spent = () => { const now = performance.now(); coach.rec.secs += Math.min(120, (now - coach.clock) / 1000); coach.clock = now; };
+function tally(m, i) {
+  const { rec, lead, goal: g } = coach, s = cp.states[i]; rec.turns++; spent(); const had = !!coach.say; coach.say = '';
+  if (lead) { const n = Fix.layers(lead.q); lead.oops = false; if (lead.q[0] === m) lead.q.shift(); else { lead.q = simplify([invMove(m), ...lead.q]); if (Fix.layers(lead.q) > n) { rec.slips++; lead.oops = true; } } follow4(); }
+  if (Coach.reached(g, s, coach.start)) reach(i); else if (had) drawCoach();
+}
+/* Lùi một lần xoay lớp; nếu sau đó đã đổi cách cầm thì vẫn giữ cách cầm mới. */
+function undo() {
+  if (cp.anim) cp.finish(); if (cp.tilt || coach.busy) return; const g = coach.goal; let k = cp.i - 1; while (k >= g.at && isRotation(cp.moves[k])) k--; if (k < g.at) return;
+  const rot = cp.moves.slice(k + 1, cp.i), end = cs(); if (rot.length) { const a = applyAlg(cp.states[k], rot), y = TURNS.find((m) => applyMove(a, m) === end); cp.moves = [...cp.moves.slice(0, k), ...rot, y]; for (let j = k; j < cp.moves.length; j++) cp.states[j + 1] = applyMove(cp.states[j], cp.moves[j]); }
+  const y = cp.moves[cp.i - 1]; coach.rec.turns = Math.max(0, coach.rec.turns - 1); if (coach.lead) { coach.lead.q = simplify([y, ...coach.lead.q]); coach.lead.oops = false; follow4(); }
+  cp.step(-1).then(() => { settle(); saveCoach(); });
+}
+$('kcPrev').onclick = undo;
+const TURNS = [...'UDRLFBMES'].flatMap((f) => [f, f + "'", f + '2']), QUARTER = TURNS.filter((m) => !m.endsWith('2')).map((m) => ({ m, ...moveInfo(m) }));
+
+/* Đạt một mục tiêu nhỏ: ghi sổ, nói một câu nhận xét, đặt mục tiêu kế tiếp. */
+function reach(i) {
+  const { rec, goal: g } = coach, s = cp.states[i], par = g.track && isSolved(s) ? g.track.slice(g.step).reduce((t, x) => t + Fix.layers(x.t.parts.flatMap((p) => p.moves)), 0) : g.par; coach.log.push({ id: g.id, level: rec.level, turns: rec.turns, par, slips: rec.slips, secs: Math.round(rec.secs) }); navigator.vibrate?.(30);
+  let next = g.track && !isSolved(s) ? Coach.nextTwist(g) : null; const over = isSolved(s) || (coach.drill && !next && Coach.measure(s, coach.start).s > coach.drill.s), line = praise(rec, g);
+  if (over) return finishGame(CALM ? 1 : 650);
+  if (next) { coach.goal = { ...next, base: g.base, at: i }; coach.rec = { level: 0, turns: 0, slips: 0, secs: 0 }; coach.look = 0; coach.lead = null; cp.advice = null; coach.clock = performance.now(); } else aim(i);
+  coach.say = (coach.goal.id !== g.id ? tt`Xong chặng ${g.stage.title}. ` : '') + line; drawCoach(); toTop();
+}
+function praise(rec, g) {
+  const alg = g.moves.filter((m) => !isRotation(m)), plain = alg.length === g.moves.length, { level, turns } = rec;
+  if (!level && turns <= g.par + 2) return tt`Rất gọn: ${turns} lần xoay, không cần gợi ý.`;
+  if (level < 3 && turns > g.par + 4) return (level ? tt`Được rồi, sau ${turns} lần xoay.` : tt`Tự làm được rồi, sau ${turns} lần xoay.`) + ' ' + (plain && g.par < 9 ? tt`Cách ngắn hơn chỉ ${g.par} lần: ${alg.join(' ')}.` : tt`Cách ngắn hơn chỉ ${g.par} lần.`);
+  return level < 3 ? tt`Tốt, chỉ cần tới nấc ${level}.` : tt`Được rồi. Mục tiêu sau thử dừng ở nấc ${level - 1} xem sao.`;
+}
+
+/* ---------- Điều khiển khối 3D bằng tay ----------
+   Vuốt trên khối: xoay lớp dưới ngón tay. Kéo ngang ngoài khối: xoay cả khối từng phần tư vòng. Kéo dọc: ngó mặt trên, mặt dưới rồi khối tự về. */
+{
+  const cv = $('kcCv'); let g = null;
+  const opts = () => ({ ...cp.view, zoom: cp.zoom * (cp.ghosted ? 0.72 : 0.94), ghost: cp.ghosted });
+  /* Hướng vuốt ứng với bước xoay nào. */
+  const aimLayer = (i, dx, dy) => {
+    const f = FACELETS[i], { proj, cam: eye } = viewer(cv.clientWidth, cv.clientHeight, opts()), k = f.n.findIndex((v) => v), back = f.n[k] * eye[k] <= 1.5, c = f.pos.slice(); c[k] += f.n[k] * (back ? 2.2 : 0.5); const o = proj(c); let best = null;
+    for (let a = 0; a < 3; a++) { if (a === k) continue; const e = c.slice(); e[a] += 1; const p = proj(e), v = [p[0] - o[0], p[1] - o[1]], len = Math.hypot(...v), dot = (v[0] * dx + v[1] * dy) / len; if (!best || Math.abs(dot) > Math.abs(best.dot)) best = { a, v: v.map((x) => x / len), len, dot }; }
+    const d = [0, 0, 0]; d[best.a] = Math.sign(best.dot) || 1; const n = f.n, w = [n[1] * d[2] - n[2] * d[1], n[2] * d[0] - n[0] * d[2], n[0] * d[1] - n[1] * d[0]], ax = w.findIndex((v) => v);
+    const m = QUARTER.find((x) => x.axis === ax && x.layers.length === 1 && x.layers[0] === f.pos[ax] && Math.sign(x.q) === w[ax]).m; return { m, back: invMove(m), v: best.v.map((x) => x * d[best.a]), span: best.len * 1.9 };
+  };
+  cv.addEventListener('pointerdown', (e) => {
+    if (g || e.button) return; cv.setPointerCapture(e.pointerId); const r = cv.getBoundingClientRect(), play = coach.phase === 'play' && !cp.tilt && !coach.busy;
+    g = { x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, play, hit: play ? hitCube(r.width, r.height, opts(), e.clientX - r.left, e.clientY - r.top) : -1, kind: '', t: 0, v: 0, at: e.timeStamp };
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.kind) { if (Math.hypot(dx, dy) < 8) return; if (g.hit >= 0) { if (cp.anim) cp.finish(); if (cp.tilt) return void (g = null); clearTimeout(cp.idle); cp.hinted = null; cp.rock = 0; Object.assign(g, aimLayer(g.hit, dx, dy)); g.kind = 'layer'; } else g.kind = 'view'; }
+    if (g.kind === 'layer') { const t = Math.max(-1, Math.min(1, (dx * g.v[0] + dy * g.v[1]) / g.span)); g.speed = (t - g.t) / Math.max(1, e.timeStamp - g.at); g.t = t; g.at = e.timeStamp; cp.drag = { move: t < 0 ? g.back : g.m, t: Math.abs(t) }; }
+    else { cp.view.yaw += (e.clientX - g.px) * 0.5; cp.view.pitch = Math.max(-80, Math.min(80, cp.view.pitch + (e.clientY - g.py) * 0.5)); g.px = e.clientX; g.py = e.clientY; }
+    cp.draw();
+  });
+  const up = (e) => {
+    if (!g) return; const x = g; g = null; if (e.type === 'pointercancel') { cp.drag = null; if (x.play) cp.face(); return cp.draw(); }
+    if (!x.kind) { if (x.hit >= 0 && Math.hypot(e.clientX - x.x, e.clientY - x.y) < 8) toast(tt`Giữ rồi vuốt theo chiều muốn xoay.`); return; }
+    if (x.kind === 'layer') {
+      const { move, t } = cp.drag; cp.drag = null; if (t > 0.3 || (t > 0.07 && Math.abs(x.speed) > 0.0016 && Math.sign(x.speed) === Math.sign(x.t))) return twist(move, t, true);
+      let k = t; const back = () => { k -= 0.06; if (cp.anim || g) return; cp.drag = k > 0 ? { move, t: k } : null; cp.draw(); if (k > 0) requestAnimationFrame(back); else cp.hint(); }; return back();
+    }
+    if (!x.play) return; const [y] = cp.off(), k = Math.abs(y) < 32 ? 0 : Math.sign(y) * Math.max(1, Math.round(Math.abs(y) / 90)); if (!k || coach.lead) return cp.face();
+    holdTo(k);
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+}
+/* Người chơi tự đổi cách cầm: k phần tư vòng, số dương là kéo sang phải. */
+function holdTo(k) {
+  if (cp.anim) cp.finish(); if (cp.tilt || coach.lead) return; cp.push(Math.abs(k) === 2 ? 'y2' : k > 0 ? "y'" : 'y'); cp.i++; if (cp.guard) grip = Fix.gripOf(cs()); cp.view.yaw -= 90 * k; cp.land(); cp.face(); saveCoach();
+}
+function coachKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return false; const k = e.key.toUpperCase();
+  if (k === 'H') { openHint(); return true; } if (coach.phase !== 'play') return false;
+  if ('UDRLFBMES'.includes(k) && k.length === 1) { twist(e.shiftKey ? invMove(k) : k); return true; }
+  if (k === 'Y') { holdTo(e.shiftKey ? 1 : -1); return true; }
+  if (k === 'BACKSPACE' || k === 'ARROWLEFT') { e.preventDefault(); undo(); return true; }
+  if ((k === 'ARROWRIGHT' || (e.code === 'Space' && !/BUTTON|SUMMARY/.test(e.target.tagName))) && coach.lead?.q.length) { e.preventDefault(); twist(coach.lead.q[0]); return true; }
+  return false;
+}
+
+/* ---------- Khối thật khác hình ---------- */
+/* Đã biết nhầm ở đâu: nhận luôn trạng thái thật rồi chơi tiếp, không bắt làm lại. */
+function adoptReal(x) {
+  const g = coach.goal, moves = [...cp.moves.slice(0, x.k), ...x.done], keep = x.k >= g.at; coach.rec.slips++; const lead = coach.lead; coach.lead = null; cp.advice = null;
+  cp.load(cp.states[0], moves, { idx: moves.length }); if (Coach.reached(g, cs(), coach.start) || !keep) { if (isSolved(cs())) return finishGame(); aim(cp.i, true); }
+  coach.say = tt`Hình đã khớp với khối thật. Mình chơi tiếp từ đây.`; if (lead) takeLead(); saveCoach(); drawCoach(); cp.land();
+}
+const syncScan = () => { startScan(); go('quet'); coach.sync = true; };
+function syncCoach(state) {
+  coach.sync = false; coach.rec.slips++; Object.assign(coach, { phase: 'play', goal: null, lead: null }); cp.advice = null; cp.load(applyAlg(state, Human.TO_BOTTOM[coach.start]), []);
+  if (isSolved(state)) { finishGame(); return go('kem'); }
+  aim(0, true); coach.say = tt`Hình đã khớp với khối thật. Mình chơi tiếp từ đây.`; if (coach.rec.level > 3) takeLead(); go('kem'); cp.land();
+}
+
+/* ---------- 4. Nhận xét cuối ván ---------- */
+/* Ghi sổ ngay, còn trang nhận xét thì đợi lớp cuối xoay xong mới hiện. */
+function finishGame(wait = 0) {
+  if (coach.phase !== 'play') return; const list = coach.log, by = {}; for (const x of list) (by[x.id] ||= []).push(x);
+  const rows = Object.keys(SKILLS).filter((k) => by[k]).map((id) => ({ id, ...Coach.grade(by[id]) })), sum = (k) => list.reduce((t, x) => t + (x[k] || 0), 0);
+  const game = { at: Date.now(), hints: sum('level'), turns: sum('turns'), secs: sum('secs'), marks: Object.fromEntries(rows.map((r) => [r.id, r.mark])) };
+  coach.phase = 'done'; coach.lead = null; cp.advice = null; coach.say = '';
+  if (coach.drill) coach.drill.result = { ...rows[0], secs: game.secs, hints: game.hints }; else { coach.report = { rows, game, last: store.games[store.games.length - 1] }; store.games = [...store.games, game].slice(-30); store.wish = null; }
+  saveCoach(); const show = () => { if (coach.phase !== 'done' || $('v-coach').hidden) return; if (cp.anim) cp.finish(); drawCoach(); toTop(); }; wait ? setTimeout(show, wait) : show();
+}
+const long = (s) => (s < 60 ? tt`${Math.round(s)} giây` : tt`${Math.round(s / 60)} phút`);
+const dots = (n) => { const d = el('span', { className: 'dots' }); for (let i = 1; i < 5; i++) { const x = el('i'); if (n >= i - 0.5) x.className = 'on'; d.append(x); } return d; };
+const lessonLink = (id) => el('a', { className: 'txt', href: '#hoc-' + SKILLS[id][1], textContent: tt`Xem bài học` });
+function drawDone() {
+  const dr = coach.drill, put = (...x) => $('kBody').replaceChildren(...x.filter(Boolean)); cp.load(cs(), []); cp.idleText = '';
+  if (dr) {
+    const r = dr.result; $('kT').textContent = tt`Xong lượt tập.`; $('kP').textContent = tt`${r.turns} lần xoay, mở ${r.hints} nấc gợi ý, ${long(r.secs)}. Kết quả: ${tr(MARK[r.mark]).toLowerCase()}.`; $('title').textContent = tt`Tập riêng`;
+    put(say(tr(SKILLS[r.id][2]))); cp.dock('ask', [tt`Tập thêm lượt nữa`, () => startDrill(dr.s)], [coach.report ? tt`Về nhận xét` : tt`Về trang đầu`, leaveDrill]); $('kcGo').disabled = false; return cp.ui('', r.mark > 1 ? tt`Chặng này bạn đã vững` : ' ');
+  }
+  const { rows, game, last } = coach.report || {}; if (!rows) return go('giai'); $('title').textContent = tt`Nhận xét`;
+  const weak = rows.filter((r) => r.mark < 2).sort((a, b) => b.score - a.score).slice(0, 2), ok = rows.filter((r) => r.mark > 1).length, up = last ? rows.filter((r) => last.marks[r.id] !== undefined && r.mark > last.marks[r.id]) : [];
+  $('kT').textContent = tt`Đạt ${ok}/${rows.length} kỹ năng.`;
+  $('kP').textContent = tt`${game.turns} lần xoay, ${long(game.secs)}, mở ${game.hints} nấc gợi ý.` + (last ? ' ' + (game.hints < last.hints ? tt`Ít hơn ván trước ${last.hints - game.hints} nấc.` : game.hints > last.hints ? tt`Nhiều hơn ván trước ${game.hints - last.hints} nấc.` : tt`Bằng ván trước.`) : '');
+  const why = (r) => ({ hint: () => (r.id === 'read' ? tt`Bạn mở tới nấc ${Math.round(r.level)} mới chọn được mặt.` : tt`Trung bình bạn phải mở tới nấc ${Math.max(1, Math.round(r.level))}.`), slip: () => (r.id === 'read' ? tt`Mặt bạn chọn còn xa mới xong.` : tt`Bạn bị nhầm ${r.slips} lần ở chặng này.`), long: () => tt`Bạn xoay ${r.turns} lần, trong khi chỉ cần ${r.par}.` })[r.why]();
+  put(weak.length ? txt('h3', tt`Nên tập trung`) : say(tt`Bạn đã tự giải được cả khối. Bước tiếp theo là giải góc và cạnh cùng lúc.`), ...weak.map((r) => el('div', { className: 'weak' }, txt('b', tr(SKILLS[r.id][0])), say(why(r) + ' ' + tr(SKILLS[r.id][2])), el('div', { className: 'foot' }, r.id === 'read' ? '' : el('button', { className: 'btn soft', textContent: tt`Tập riêng chặng này`, onclick: () => startDrill(Coach.STAGES.indexOf(r.id)) }), lessonLink(r.id)))),
+    weak.length ? null : el('div', { className: 'foot' }, el('a', { className: 'btn soft', href: '#hoc-f2l-truc-giac', textContent: tt`Học bước tiếp theo` })),
+    txt('h3', tt`Từng kỹ năng`), el('ol', { className: 'skills' }, ...rows.map((r) => { const d = dots(r.level), li = el('li', {}, txt('span', tr(SKILLS[r.id][0]) + (up.includes(r) ? ' ↑' : '')), d, txt('b', tr(MARK[r.mark]), 'm' + r.mark)); d.setAttribute('role', 'img'); d.setAttribute('aria-label', tt`Trung bình mở ${Math.round(r.level * 10) / 10} nấc`); return li; })),
+    say(tt`Chấm vàng là số nấc gợi ý trung bình của mỗi mục tiêu.` + (up.length ? ' ' + tt`Mũi tên là kỹ năng đã tiến bộ so với ván trước.` : ''), 'note'));
+  cp.dock('ask', [tt`Chơi khối khác`, coach.virtual ? () => openCube(randomState(), true) : newScan]); $('kcGo').disabled = false; cp.ui('', tt`Khối đã hoàn thành`);
+}
+/* Tập riêng một chặng trên khối mẫu đã làm xong mọi chặng trước đó; không cần khối thật. */
+function startDrill(s) {
+  coach.drill = { s, keep: coach.drill?.keep || { start: coach.start, log: coach.log } }; Object.assign(coach, { start: 'U', log: [], phase: 'play', goal: null, lead: null, say: '' }); cp.guard = false; cp.advice = null; cp.load(Coach.sample(s, COLOR), []); aim(); drawCoach(); toTop();
+}
+function leaveDrill() { const d = coach.drill; coach.drill = null; Object.assign(coach, d.keep, { phase: 'done', lead: null, say: '' }); cp.advice = null; if (!coach.report) return go('giai'); cp.load(SOLVED, []); drawCoach(); toTop(); }
+
+function coachBack() { if (coach.drill) return leaveDrill(); if (coach.phase === 'plan') { coach.phase = 'read'; coach.look = coach.level; saveCoach(); drawCoach(); return toTop(); } go('giai'); }
+function coachMenu() {
+  const { phase: ph, drill: d, virtual } = coach, n = ph === 'play' ? cp.i - coach.goal.at : 0;
+  if (d) return [ph === 'play' && [tt`Dẫn về đầu mục tiêu`, leadHome, { off: !n || !!coach.lead }], [tt`Khối mẫu khác`, () => startDrill(d.s)], null, [coach.report ? tt`Về nhận xét` : tt`Về trang đầu`, leaveDrill]];
+  if (ph === 'play') return [!virtual && [tt`Khối của mình khác hình`, openFix, { off: !Fix.layers(cp.moves.slice(0, cp.i)) }], !virtual && [tt`Quét lại khối đang chơi`, syncScan], [tt`Dẫn về đầu mục tiêu`, leadHome, { off: !n || !!coach.lead }], null, [tt`Sang cách Người mới`, () => switchMode('new')], [tt`Quét khối khác`, newScan]];
+  if (ph === 'done') return [[tt`Quét khối khác`, newScan], [tt`Thử một khối ngẫu nhiên`, () => openCube(randomState(), true)]];
+  return [!virtual && [tt`Sửa màu`, fixColours], [tt`Quét khối khác`, newScan]];
+}
+
+/* Phần chung của mọi trang: đổi ngôn ngữ, trình đơn, chuyển trang, phím tắt. Tệp này được ghép cuối cùng. */
 /* ---------- Đổi ngôn ngữ ----------
    Chữ có sẵn trong index.html được ghi lại một lần lúc mở trang; chữ do mã tạo ra thì vẽ lại trang đang xem. */
 const FIXED = (() => {
@@ -3940,7 +4579,7 @@ function setLang(l) {
 }
 document.querySelectorAll('#lang button').forEach((b) => (b.onclick = () => {
   if (LANG === b.dataset.lang) return;
-  const midway = !sol.plan; setLang(b.dataset.lang); drawModes(); sol.faces = sol.cfop = null; $('finderMsg').hidden = !cam.stream; $('toast').hidden = true; wish.hint = ''; wish.whole = wish.key = null;
+  const midway = !sol.plan; setLang(b.dataset.lang); drawModes(); sol.faces = sol.cfop = coach.faces = null; $('finderMsg').hidden = !cam.stream; $('toast').hidden = true; wish.hint = ''; wish.whole = wish.key = null;
   if (!cam.stream) { $('gateMsg').textContent = tr('Camera chỉ dùng để đọc màu. Hình ảnh ở lại trên máy của bạn.'); $('camOn').textContent = tr('Bật camera'); }
   const at = wp.i, stay = !$('v-wish').hidden && (wish.phase === 'guide' || wish.phase === 'back'); if (stay) wish.start = at; route();
   if (!$('v-solve').hidden && sol.cube) showSolve(midway); if (drill.c) askDrill(); $('clockS').textContent = tr('Giữ phím cách hoặc giữ ngón tay ở đây, thả ra để bắt đầu');
@@ -3948,6 +4587,7 @@ document.querySelectorAll('#lang button').forEach((b) => (b.onclick = () => {
 
 /* ---------- Nút quay lại và trình đơn, đổi theo trang ---------- */
 function goBack() {
+  if (!$('v-coach').hidden) return coachBack();
   if (!$('v-wish').hidden) { const ph = wish.phase; if (ph === 'guide') return phase('pick'); if (ph === 'back') return leaveBack(); if (ph === 'try') return wish.plan.partial ? guideWish() : phase('guide'); return go('giai'); }
   if (!$('v-solve').hidden && store.mode === 'new' && !sol.plan && !isSolved(sol.cube)) { // đánh giá lại từ đúng trạng thái đang hiện
     const s = upright(sp.states[sp.i]); if (sp.i && !isSolved(s)) return openSolve(s); store.idx = 0; showPlan(false); return toTop();
@@ -3961,36 +4601,39 @@ const MENU = {
   mau: () => [[tt`Nhập công thức xáo`, () => { $('scrBox').hidden = !$('scrBox').hidden; if (!$('scrBox').hidden) $('scr').focus(); }], [tt`Xóa hết màu`, () => { setNet(net.s.map((_, i) => (i % 9 === 4 ? FACES[Math.floor(i / 9)] : 'X')).join('')); drawNet(); }], null, [tt`Quét lại`, newScan]],
   'loi-giai': () => [[tt`Khối của mình khác hình`, openFix, { off: !Fix.layers(sp.moves.slice(0, sp.i)) }], [tt`Xoay về lúc vừa quét`, rewindAll, { off: onScreen() === store.origin }], ...(store.mode === 'pro' ? [[tt`Chép lời giải`, copySolution, { off: !sol.short }]] : []), null, [tt`Sửa màu`, fixColours], [tt`Quét khối khác`, newScan]],
   'chuyen-o': () => [[tt`Khối của mình khác hình`, openFix, { off: wish.phase !== 'guide' || !wp.i }], [tt`Xoay về lúc vừa quét`, rewindAll, { off: onScreen() === store.origin || wish.phase === 'back' }], null, [tt`Sửa màu`, fixColours], [tt`Quét khối khác`, newScan]],
+  kem: coachMenu,
 };
 function closeMenu() { if ($('menu').hidden) return false; $('menu').hidden = true; $('more').setAttribute('aria-expanded', false); return true; }
 $('more').onclick = () => {
   if (closeMenu()) return;
-  $('menu').replaceChildren(...MENU[current]().map((x) => { if (!x) return el('hr'); const [t, run, { on, off } = {}] = x, b = el('button', { textContent: t, disabled: !!off, onclick: () => { closeMenu(); run(); } }); b.setAttribute('role', on === undefined ? 'menuitem' : 'menuitemcheckbox'); if (on !== undefined) b.setAttribute('aria-checked', on); return b; }));
+  $('menu').replaceChildren(...MENU[current]().filter((x) => x !== false).map((x) => { if (!x) return el('hr'); const [t, run, { on, off } = {}] = x, b = el('button', { textContent: t, disabled: !!off, onclick: () => { closeMenu(); run(); } }); b.setAttribute('role', on === undefined ? 'menuitem' : 'menuitemcheckbox'); if (on !== undefined) b.setAttribute('aria-checked', on); return b; }));
   $('menu').hidden = false; $('more').setAttribute('aria-expanded', true); $('menu').querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
 };
 addEventListener('pointerdown', (e) => { if (!e.target.closest('#menu,#more')) closeMenu(); });
 
 /* ---------- Chuyển trang ---------- */
-const VIEWS = { giai: 'v-home', quet: 'v-scan', mau: 'v-edit', 'loi-giai': 'v-solve', 'chuyen-o': 'v-wish', hoc: 'v-list', bai: 'v-hoc', luyen: 'v-luyen' };
-const TITLE = { quet: 'Quét khối', mau: 'Kiểm tra màu', 'loi-giai': 'Khối của bạn', 'chuyen-o': 'Khối của bạn', bai: 'Bài học' };
+const VIEWS = { giai: 'v-home', quet: 'v-scan', mau: 'v-edit', 'loi-giai': 'v-solve', 'chuyen-o': 'v-wish', kem: 'v-coach', hoc: 'v-list', bai: 'v-hoc', luyen: 'v-luyen' };
+const TITLE = { quet: 'Quét khối', mau: 'Kiểm tra màu', 'loi-giai': 'Khối của bạn', 'chuyen-o': 'Khối của bạn', kem: 'Kèm 1-1', bai: 'Bài học' };
 let current = '', shown = '';
 const go = (h) => { if (location.hash.slice(1) === h) route(); else location.hash = h; };
 function route() {
   let h = location.hash.slice(1), arg = null;
   if (h.startsWith('hoc-')) { arg = h.slice(4); h = 'bai'; }
   if (!VIEWS[h]) h = 'giai';
-  if (h === 'loi-giai') { if (store.mode === 'wish') { store.mode = 'new'; drawModes(); } if (!sol.cube) { if (store.cube) { openSolve(store.cube, true); return; } h = 'giai'; } }
+  if (h === 'loi-giai') { if (store.mode === 'wish' || store.mode === 'coach') { store.mode = 'new'; drawModes(); } if (!sol.cube) { if (store.cube) { openSolve(store.cube, true); return; } h = 'giai'; } }
   if (h === 'chuyen-o') {
     if (!wish.cube && wish.phase !== 'back') { const w = store.wish; if (w?.cube) { Object.assign(wish, { log: [], ...w, plan: null, phase: isSolved(w.cube) ? 'end' : 'pick' }); } else h = 'giai'; }
     if (h !== 'giai' && !(wish.phase === 'back' && wish.back.prev === 'solve') && store.mode !== 'wish') { store.mode = 'wish'; save(); drawModes(); }
   }
+  if (h === 'kem') { if (!coach.cube && !wakeCoach()) h = 'giai'; else if (store.mode !== 'coach') { store.mode = 'coach'; save(); drawModes(); } }
+  if (h !== 'quet' && h !== 'mau') coach.sync = false;
   const deep = h in TITLE; current = h; closeMenu(); if ($('fix').open) $('fix').close();
   for (const k in VIEWS) $(VIEWS[k]).hidden = k !== h;
   document.body.classList.toggle('deep', deep); $('back').hidden = !deep; document.querySelector('.brand').hidden = deep; $('title').textContent = deep ? tr(TITLE[h]) : ''; $('more').hidden = !MENU[h];
   document.querySelectorAll('nav a').forEach((a) => { const k = a.hash.slice(1), on = k === h || (k === 'giai' && deep && h !== 'bai') || (k === 'hoc' && h === 'bai'); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (h !== 'quet') { camStop(); $('gate').hidden = false; $('finderMsg').hidden = true; }
-  if (h !== 'loi-giai') sp.stop(); if (h !== 'chuyen-o') wp.stop(); if (h !== 'bai') lp.stop();
-  ({ giai: showHome, quet: showStep, mau: drawNet, 'chuyen-o': drawWish, hoc: showList, bai: () => openLesson(arg), luyen: showPractice, 'loi-giai': () => {} })[h]();
+  if (h !== 'loi-giai') sp.stop(); if (h !== 'chuyen-o') wp.stop(); if (h !== 'kem') cp.stop(); if (h !== 'bai') lp.stop();
+  ({ giai: showHome, quet: showStep, mau: drawNet, 'chuyen-o': drawWish, kem: drawCoach, hoc: showList, bai: () => openLesson(arg), luyen: showPractice, 'loi-giai': () => {} })[h]();
   if (shown !== h + arg) scrollTo(0, 0); shown = h + arg; fitDock();
 }
 addEventListener('hashchange', route); small.addEventListener('change', fitDock);
@@ -3998,13 +4641,14 @@ addEventListener('keydown', (e) => {
   if ($('fix').open) return;
   if (e.key === 'Escape' && closeMenu()) return $('more').focus();
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
+  if (!$('v-coach').hidden && coachKey(e)) return;
   const p = !$('v-solve').hidden ? sp : !$('v-wish').hidden && !hiddenStep() ? wp : !$('v-hoc').hidden ? lp : null;
   if (p && e.key === 'ArrowRight') { e.preventDefault(); p.stop(); p.step(1); } else if (p && e.key === 'ArrowLeft') { e.preventDefault(); p.stop(); p.step(-1); }
   else if (e.code === 'Space') { if (p && p.moves.length && !/BUTTON|SUMMARY/.test(e.target.tagName)) { e.preventDefault(); p.play(); } else if (!$('v-luyen').hidden && store.tab === 'time' && (e.target === document.body || e.target === $('clock'))) { e.preventDefault(); if (!e.repeat) clockDown(); } }
 });
 addEventListener('keyup', (e) => { if (e.code === 'Space' && !$('v-luyen').hidden && clock.arm) { e.preventDefault(); clockUp(); } });
 setLang(LANG); drawModes();
-document.addEventListener('visibilitychange', () => { if (document.hidden) { sp.stop(); wp.stop(); lp.stop(); flush(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { sp.stop(); wp.stop(); lp.stop(); if (coach.phase === 'play' && !$('v-coach').hidden) { spent(); saveCoach(); } flush(); } });
 route();
 
 if ('serviceWorker' in navigator) { // có bản mới thì tự mở lại khi còn ở trang đầu, đang dùng dở thì chỉ nhắc

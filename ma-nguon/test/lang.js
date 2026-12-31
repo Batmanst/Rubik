@@ -1,7 +1,7 @@
 // Liệt kê các câu cần dịch và báo câu nào chưa có bản tiếng Anh. node test/lang.js [in]
 const fs=require('fs'),path=require('path'),acorn=require(process.env.ACORN||'/opt/node-tools/node_modules/acorn'),walk=require(process.env.ACORN_WALK||'/opt/node-tools/node_modules/acorn-walk');
 const at=(f)=>path.join(__dirname,'../src',f),VI=/[À-ÖØ-öø-ỹĐđ]/,keys=new Map(),add=(k,w)=>{k=k.trim();if(k&&!keys.has(k))keys.set(k,w)};
-for(const f of ['app.js','human.js','lessons.js','algs.js']){
+for(const f of ['app.js','coach-ui.js','start.js','human.js','lessons.js','algs.js']){
   const src=fs.readFileSync(at(f),'utf8'),ast=acorn.parse(src,{ecmaVersion:2023}),line=(n)=>f+':'+src.slice(0,n.start).split('\n').length;
   walk.full(ast,(n)=>{
     if(n.type==='TaggedTemplateExpression'&&n.tag.name==='tt')add(n.quasi.quasis.reduce((a,q,i)=>`${a}{${i-1}}${q.value.cooked}`,'').replace(/^\{-1\}/,''),line(n));

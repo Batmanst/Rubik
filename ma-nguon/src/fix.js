@@ -5,11 +5,11 @@ const Fix = (() => {
   const gripOf = (s) => s[4] + s[22]; // màu tâm mặt trên và tâm mặt trước, đủ để biết đang cầm khối thế nào
   const layers = (moves) => moves.filter((m) => !isRotation(m)).length;
   const level = (s) => applyAlg(s, Wish.hold(s, SOLVED));
-  /* states[k] là khối trước bước k; i là bước đang xem. Mỗi kết quả có: k bước bị nhầm, state khối thật theo cách đã cầm lúc làm,
+  /* states[k] là khối trước bước k; i là bước đang xem. Mỗi kết quả có: k bước bị nhầm, done những gì thật ra đã xoay từ bước k, state khối thật theo cách đã cầm lúc làm,
      undo dãy xoay đưa khối thật về states[k]. */
   function guesses(states, moves, i) {
     const out = [], seen = new Set([level(states[i])]);
-    const add = (id, k, wrong) => { const done = [...wrong, ...moves.slice(k + 1, i)], state = applyAlg(states[k], done), key = level(state); if (seen.has(key)) return; seen.add(key); out.push({ id, k, state, undo: simplify(invAlg(done)) }); };
+    const add = (id, k, wrong) => { const done = [...wrong, ...moves.slice(k + 1, i)], state = applyAlg(states[k], done), key = level(state); if (seen.has(key)) return; seen.add(key); out.push({ id, k, state, done, undo: simplify(invAlg(done)) }); };
     let turns = 0, n = 0;
     for (let k = i - 1; k >= 0 && turns < 2; k--) if (isRotation(moves[k]) && layers(moves.slice(k + 1, i))) { turns++; add('skip', k, []); if (!moves[k].endsWith('2')) add('other', k, [invMove(moves[k])]); }
     for (let k = i - 1; k >= 0 && n < 40; k--) if (!isRotation(moves[k])) { n++; const m = moves[k]; if (m.endsWith('2')) add('half', k, [m[0]]); else add('back', k, [invMove(m)]); add('miss', k, []); }

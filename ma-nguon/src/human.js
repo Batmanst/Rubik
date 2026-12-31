@@ -355,5 +355,5 @@ const Human = (() => {
     for (const o of [0, 1, 2]) for (const k of [0, 1]) if (o || k) add('Cả góc và cạnh đều trong khe', 12 + o, 16 + k);
     return out;
   }
-  return { layer, analyze, cfop, f2lCases, norm, edgePlace, cornerPlace };
+  return { layer, analyze, cfop, f2lCases, norm, edgePlace, cornerPlace, lookOf, TO_BOTTOM };
 })();

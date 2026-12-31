@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Giải Rubik</title>
-<meta name="claude:search" content="Ứng dụng học và giải khối Rubik 3x3 bằng tiếng Việt và tiếng Anh. Quét sáu mặt bằng camera hoặc ảnh, xem mô hình 3D và ảnh từng bước giải theo ba cách: người mới có giải thích, chuyên gia với lời giải ngắn nhất, hoặc tự chọn từng ô để chuyển cho tới khi xong khối. Có bài học, bảng F2L, OLL, PLL và đồng hồ luyện tập. Giao diện tối giản nền trắng. Rubik's cube solver, tutorial and timer.">
+<meta name="claude:search" content="Ứng dụng học và giải khối Rubik 3x3 bằng tiếng Việt và tiếng Anh. Quét sáu mặt bằng camera hoặc ảnh, xem mô hình 3D và ảnh từng bước giải theo bốn cách: người mới có giải thích, chuyên gia với lời giải ngắn nhất, tự chọn từng ô để chuyển, hoặc chơi kèm 1-1 với bóng đèn gợi ý bốn nấc. Có bài học, bảng F2L, OLL, PLL và đồng hồ luyện tập. Giao diện tối giản nền trắng. Rubik's cube solver, tutorial and timer.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <!--HEAD-->
@@ -143,6 +143,21 @@
       <ol class="log" id="wEndLog"></ol>
       <button class="btn soft" id="wEndBack">Xoay về lúc đầu để làm lại</button>
     </div>
+  </div>
+</section>
+
+<!-- ===== Kèm 1-1 ===== -->
+<section id="v-coach" class="duo" hidden>
+  <div class="stage" id="coachStage"></div>
+  <div class="main">
+    <div class="seg mode" id="kMode" role="group" aria-label="Cách hướng dẫn"></div>
+    <div class="rail" id="kRail" aria-hidden="true"></div>
+    <p class="good" id="kSay" role="status" hidden></p>
+    <p class="eyebrow" id="kEye"><span id="kStage"></span><span id="kCount"></span></p>
+    <h2 id="kT" aria-live="polite"></h2>
+    <p class="lead" id="kP"></p>
+    <div class="hint" id="kHint" hidden><div class="hh"><b id="kHintT"></b><div class="hn" id="kHintN" role="group" aria-label="Các nấc gợi ý đã mở"></div></div><div class="tips" id="kHintB" aria-live="polite"></div></div>
+    <div id="kBody"></div>
   </div>
 </section>
 
